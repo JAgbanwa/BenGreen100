@@ -1,6 +1,8 @@
 # Problem 9(ii) · Five-term arithmetic progressions
 
-**Status — partial Lean formalisation.** Lean verifies the decomposition of fourth-order cube duals, completion in both coordinates, simultaneous recurrence with a modulus-independent bound, and approximation on sampled boxes. The long-progression estimate `GraphRegularity` remains unproved. This project does not certify an unconditional solution to Problem 9(ii).
+**Verification status.** Lean proves a common disjoint progression partition with mean oscillation at most $S^{-2000}$ for every one of at most $S^{2000}$ graph tests. The theorem holds for any prescribed minimum child length $L$ once the parent is sufficiently long. The new note gives a proposed proof of the required growth rate for the parent threshold. That rate remains to be verified in Lean, so the project does not yet formally certify Problem 9(ii).
+
+[CommonCover.pdf](CommonCover.pdf) · [CommonCover.tex](CommonCover.tex) · [GraphCover.lean](Lean%20formalisation/Green9/GraphCover.lean) · [Verification log](Lean%20formalisation/verification.txt)
 
 Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no five-term arithmetic progression with nonzero common difference. Ben Green asks whether there are absolute constants $c,C>0$ such that
 
@@ -8,11 +10,11 @@ $$
 r_5(N) \le C\frac{N}{(\log N)^c}\qquad(N\ge 2).
 $$
 
-[Manuscript (PDF)](Five-term-progressions.pdf) · [LaTeX source](Five-term-progressions.tex) · [Lean project](Lean%20formalisation/) · [Verification log](Lean%20formalisation/verification.txt)
+[Original manuscript (PDF)](Five-term-progressions.pdf) · [LaTeX source](Five-term-progressions.tex) · [Lean project](Lean%20formalisation/) · [Verification log](Lean%20formalisation/verification.txt)
 
-## What Lean proves
+## The implication for five-term progressions
 
-The following theorem in [GraphReduction.lean](Lean%20formalisation/Green9/GraphReduction.lean) displays the open premise explicitly.
+The following theorem in [GraphReduction.lean](Lean%20formalisation/Green9/GraphReduction.lean) displays the outstanding quantitative premise explicitly.
 
 ```lean
 theorem r5_bound_of_graphRegularity (reg : GraphRegularity) :
@@ -66,7 +68,7 @@ $$
 
 with all four factors bounded in modulus by one. The coefficient $c(v,w)$ is independent of $t$.
 
-## What remains to prove
+## The graph tests and the quantitative target
 
 Write $G=\mathbb Z/p\mathbb Z$, with $8N<p\le16N$ prime. A graph average in the Lean argument has the form
 
@@ -83,7 +85,7 @@ $$
 
 These bounds are proved for the summands in the decomposition. [Extension.lean](Lean%20formalisation/Green9/Extension.lean) also proves that each such slice separately extends to a full graph with explicit bounds on signed sumsets and their vertical fibres. Separate extensions need not agree with one another at the missing entries of the matrix.
 
-The open input [`GraphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean) asks for fixed $K\ge128$ and an integer $e\ge1$. Let $S\ge K$, $S^{2e}\le\log(2N)$ and $R(m)=\log(2N)/\log(2m)$. Given at most $S^{2000}$ graph averages and an ordinary progression $P\subseteq[1,N]$ with $R(|P|)\le S^e$, find a single exact cover
+The proposition [`GraphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean) asks for fixed $K\ge128$ and an integer $e\ge1$. Let $S\ge K$, $S^{2e}\le\log(2N)$ and $R(m)=\log(2N)/\log(2m)$. Given at most $S^{2000}$ graph averages and an ordinary progression $P\subseteq[1,N]$ with $R(|P|)\le S^e$, find a single exact cover
 
 $$
 1_P=\sum_Q w_Q 1_Q,\qquad w_Q\ge0,\qquad R(|Q|)\le S^{2e}
@@ -95,10 +97,31 @@ $$
 \sum_Q w_Q\sum_{x\in Q}|T(x)-b_{T,Q}|\le S^{-2000}|P|.
 $$
 
-The cover must work for all tests simultaneously. Two gaps remain between the verified estimates and this conclusion.
+## The common oscillation bound in Lean
 
-1. **Quantitative recurrence.** The proof of `uniform_hits` gives a finite bound by iterating a construction along a sequence whose length itself depends on the accuracy. It does not establish a bound of the form $(C n/\varepsilon)^{C n^C}$. The resulting step estimate does not show that the boxes fit inside the available progression with the required logarithmic length ratio.
-2. **Oscillation on a common cover.** The local expression still depends on $t$ through three translated inputs. A proof must bound its oscillation, combine the errors across the family, and give the exact common cover of the parent progression in the statement above. A small error in the mixed phase alone gives no such conclusion.
+[GraphCover.lean](Lean%20formalisation/Green9/GraphCover.lean) proves `graph_fit` for arbitrary list size $n$, error $\varepsilon>0$ and positive integer minimum child length $L$. For $S\ge128$ it gives a threshold $B(S,n,L,\varepsilon)$ **before** the choice of modulus, parent, or tests. For prime $p>N$ and any parent of positive step in $[1,N]$ with $|P|\ge B$, the result is a disjoint progression partition of $P$ with $|Q|\ge L$ and
+
+$$
+\forall i,\qquad \sum_Q\sum_{x\in Q}|T_i(x)-b_{i,Q}|\le\varepsilon |P|.
+$$
+
+The definition [`APFit`](Lean%20formalisation/Green9/APFit.lean) requires each parent point to belong to exactly one child. [`graph_oscillation`](Lean%20formalisation/Green9/GraphCover.lean) uses $n=\lceil S^{2000}\rceil$ and $\varepsilon=S^{-2000}$ and gives the normalized indicator identity and oscillation bound in the language of `GoodCell`. The length parameter for those cells is $R(L)$. Neither theorem assumes `GraphRegularity`.
+
+| Part of the proof | Lean result |
+| --- | --- |
+| Expand the padded local form and extract bounded line averages | [`local_lines`](Lean%20formalisation/Green9/LocalLines.lean) |
+| Write the short correlation on a shared cyclic group with Fourier coefficient mass at most four | [`line_series`](Lean%20formalisation/Green9/LineSeries.lean) |
+| Pool the large frequencies, subdivide simultaneously, and charge the discarded energy on the parent | [`series_fit`](Lean%20formalisation/Green9/APFourier.lean) |
+| Combine the line averages and obtain a single partition for the three-input expressions | [`lines_fit`](Lean%20formalisation/Green9/APLines.lean), [`local_fit`](Lean%20formalisation/Green9/APLocal.lean) |
+| Sample an arbitrary finite average before fixing its cover | [`mixture_fit`](Lean%20formalisation/Green9/APMixture.lean) |
+| Sum the errors over disjoint blocks and transfer to the original graph tests | [`APFit.glue`](Lean%20formalisation/Green9/APGlue.lean), [`graph_fit_interval`](Lean%20formalisation/Green9/APGraph.lean) |
+| Transport by the parent parametrization and recover ordinary cells | [`GraphTest.affine`](Lean%20formalisation/Green9/APNormalize.lean), [`APFit.cells`](Lean%20formalisation/Green9/APCells.lean) |
+
+## The growth rate
+
+[CommonCover.pdf](CommonCover.pdf) gives a self-contained argument that at the prescribed list size and accuracy one may take $B=\lceil(SL)^{S^C}\rceil$ for an absolute $C$ and all sufficiently large $S$. Lemmas 2 and 3 supply the quantitative recurrence estimate. Section 7 calculates the cost of the three subdivisions and derives the asserted logarithmic ratio.
+
+[`cover_length`](Lean%20formalisation/Green9/CoverLength.lean) proves the numerical choice of $L$ for this growth rate. [`three_scales`](Lean%20formalisation/Green9/ThreeScales.lean) also checks the intermediate integer lengths. These are arithmetic results. The existing Lean proof of simultaneous recurrence in [PowerHits.lean](Lean%20formalisation/Green9/PowerHits.lean) gives a finite bound. Formal verification of the quantitative recurrence and its propagation through the common steps remains necessary to justify the stated rate in Lean.
 
 ## How the proof fits together
 
@@ -135,8 +158,8 @@ The audit checks theorem dependencies across all imported project modules, inclu
 
 ## Manuscript
 
-The PDF is the supplied draft, unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. To compile the source, run `pdflatex Five-term-progressions.tex` twice in this directory.
+The original `Five-term-progressions.pdf` is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. To compile the source, run `pdflatex Five-term-progressions.tex` twice in this directory. The supplementary proof builds separately with two runs of `pdflatex CommonCover.tex`.
 
 ### Last verification
 
-The verification log records 113 source module checks and the audit of 709 theorem declarations in 114 project modules, including the aggregate module. The checks ran in stages with a fresh build directory and the pinned dependency cache. The log combines the module checks in dependency order and the final audit output. The same checks are listed in the verification script.
+The verification log records 153 source module checks and the audit of 877 theorem declarations in 154 project modules, including the aggregate module. The checks ran in stages with a fresh build directory and the pinned dependency cache. The log combines the module checks in dependency order and the final audit output. The same checks are listed in the verification script.

@@ -54,3 +54,24 @@ run_cmd do
 #print axioms Green9.freeze_box
 #print axioms Green9.graph_subboxes
 #print axioms Green9.frozen_local_form
+#print axioms Green9.line_series
+#print axioms Green9.series_cover
+#print axioms Green9.line_cover
+#print axioms Green9.local_lines
+#print axioms Green9.APFit.glue
+#print axioms Green9.APFit.perturb
+#print axioms Green9.APFit.map
+#print axioms Green9.APFit.cells
+#print axioms Green9.series_fit
+#print axioms Green9.lines_fit
+#print axioms Green9.local_fit
+#print axioms Green9.mixture_fit
+#print axioms Green9.graph_fit_interval
+#print axioms Green9.GraphTest.affine
+#check Green9.graph_fit
+#print axioms Green9.graph_fit
+#print axioms Green9.graph_cover
+#check Green9.graph_oscillation
+#print axioms Green9.graph_oscillation
+#print axioms Green9.cover_length
+#print axioms Green9.three_scales

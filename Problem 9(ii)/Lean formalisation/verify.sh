@@ -36,7 +36,14 @@ for module in Basic Records Counts Gap Extremal Scales Model Projection Cells Tr
               GraphCompletion GraphBoxes Boundary ShiftMean WindowError WindowApprox \
               BoxAverages Freeze LineFlattening Rescale LocalFrequency \
               GraphFrequencies Empirical BoxMarks SampledBoxes BoxApprox SampledApprox \
-              GraphSubboxes LocalForm
+              GraphSubboxes LocalForm CoverLength ThreeScales StepPartition APFit \
+              APAverage APMap APGlue \
+              APBlocks APBudget APCells APEmpirical ComplexSeries ParentEnergy \
+              JointSpectrum APFourier ShortCorrelation LineCorrelation \
+              CorrelationSeries LineSeries LineCombination APLines LocalPadding \
+              TruncateSlice PadSlice ComplexExtraction LinePieces LineReplacement \
+              PaddedLines LocalLines LocalFamily APLocal APSample APMixture APGraph \
+              APNormalize BlockMass CommonCover GraphCover OscillationError LineCover
 do
   printf 'Checking Green9.%s\n' "$module"
   lean -DwarningAsError=true -o "$out/Green9/$module.olean" "Green9/$module.lean"

@@ -14,7 +14,7 @@ namespace Green9
 open Finset
 open scoped Pointwise
 
-private theorem function_of_extension {G : Type} [Fintype G] [AddCommGroup G]
+theorem function_of_extension {G : Type} [Fintype G] [AddCommGroup G]
     [DecidableEq G] {A B : Finset (G × G)} {K : ℝ} (h : FullExtension A B K) :
     ∃ f : G → G, (graphFourfold f).card ≤ (⌈K^4⌉₊ + 1) * Fintype.card G ∧
       ∀ x y, (x, y) ∈ A → f x = y := by

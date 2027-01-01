@@ -112,7 +112,47 @@ Checking Green9.BoxApprox
 Checking Green9.SampledApprox
 Checking Green9.GraphSubboxes
 Checking Green9.LocalForm
-Checked 709 theorem declarations in 114 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Checking Green9.CoverLength
+Checking Green9.ThreeScales
+Checking Green9.StepPartition
+Checking Green9.APFit
+Checking Green9.APAverage
+Checking Green9.APMap
+Checking Green9.APGlue
+Checking Green9.APBlocks
+Checking Green9.APBudget
+Checking Green9.APCells
+Checking Green9.APEmpirical
+Checking Green9.ComplexSeries
+Checking Green9.ParentEnergy
+Checking Green9.JointSpectrum
+Checking Green9.APFourier
+Checking Green9.ShortCorrelation
+Checking Green9.LineCorrelation
+Checking Green9.CorrelationSeries
+Checking Green9.LineSeries
+Checking Green9.LineCombination
+Checking Green9.APLines
+Checking Green9.LocalPadding
+Checking Green9.TruncateSlice
+Checking Green9.PadSlice
+Checking Green9.ComplexExtraction
+Checking Green9.LinePieces
+Checking Green9.LineReplacement
+Checking Green9.PaddedLines
+Checking Green9.LocalLines
+Checking Green9.LocalFamily
+Checking Green9.APLocal
+Checking Green9.APSample
+Checking Green9.APMixture
+Checking Green9.APGraph
+Checking Green9.APNormalize
+Checking Green9.BlockMass
+Checking Green9.CommonCover
+Checking Green9.GraphCover
+Checking Green9.OscillationError
+Checking Green9.LineCover
+Checked 877 theorem declarations in 154 modules. Axioms used: [propext, Quot.sound, Classical.choice]
 Green9.problem9ii_iff_r5 :
   Green9.Problem9ii ↔ ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
 Green9.r5_bound_of_local (h : Green9.LocalRegularity) :
@@ -157,3 +197,54 @@ Green9.graph_boxes (S : ℝ) (hS : 128 ≤ S) (B L n N : ℕ) (hb : 1 ≤ B) (hl
 'Green9.freeze_box' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.graph_subboxes' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.frozen_local_form' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.line_series' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.series_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.line_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.local_lines' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.APFit.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.APFit.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.APFit.map' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.APFit.cells' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.series_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.lines_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.local_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.mixture_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.graph_fit_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.GraphTest.affine' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.graph_fit (S : ℝ) (hS : 128 ≤ S) (n L : ℕ) (hL : 0 < L) (ε : ℝ) (he : 0 < ε) :
+  ∃ B,
+    ∀ {N p : ℕ} [inst : Fact (Nat.Prime p)],
+      N < p →
+        ∀ (a q l : ℕ),
+          0 < q →
+            B ≤ l →
+              Green9.progression a q l ⊆ Finset.Icc 1 N →
+                ∀ {ι : Type} [inst_1 : Fintype ι],
+                  Fintype.card ι ≤ n →
+                    ∀ (T : ι → ZMod p → ℝ),
+                      (∀ (i : ι), Green9.GraphTest S (T i)) →
+                        Green9.APFit (Green9.progression a q l) (fun i x => T i ↑x) L ε
+'Green9.graph_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.graph_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.graph_oscillation (S : ℝ) (hS : 128 ≤ S) (L : ℕ) (hL : 0 < L) :
+  ∃ B,
+    ∀ {N p : ℕ} [inst : Fact (Nat.Prime p)],
+      N < p →
+        ∀ (a q l : ℕ),
+          0 < q →
+            B ≤ l →
+              Green9.progression a q l ⊆ Finset.Icc 1 N →
+                ∀ {ι : Type} [inst_1 : Fintype ι],
+                  ↑(Fintype.card ι) ≤ S ^ 2000 →
+                    ∀ (T : ι → ZMod p → ℝ),
+                      (∀ (i : ι), Green9.GraphTest S (T i)) →
+                        ∃ m v b,
+                          (∀ (k : Fin m), Green9.GoodCell N p (Real.log (2 * ↑N) / Real.log (2 * ↑L)) (v k)) ∧
+                            (∀ (x : ZMod p), ∑ k, v k x = Green9.indicator p (Green9.progression a q l) x) ∧
+                              ∀ (i : ι),
+                                Green9.oscillation v (b i) (T i) 1 ≤
+                                  1 / S ^ 2000 *
+                                    Finset.univ.expect fun x => Green9.indicator p (Green9.progression a q l) x
+'Green9.graph_oscillation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.cover_length' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.three_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
