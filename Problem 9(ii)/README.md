@@ -1,8 +1,8 @@
 # Problem 9(ii) · Five-term arithmetic progressions
 
-**Status — partial Lean formalisation.** The manuscript proposes a proof. The Lean project verifies a conditional reduction. The local simultaneous approximation estimate remains unproved here, so the project does not certify a solution to Problem 9(ii).
+**Status — partial Lean formalisation.** Lean verifies the decomposition of fourth-order cube duals and the reduction to a simultaneous approximation estimate. That estimate, `GraphRegularity`, remains unproved. This project does not certify an unconditional solution to Problem 9(ii).
 
-Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no five-term arithmetic progression of nonzero common difference. Ben Green's question asks whether there are absolute constants $c,C>0$ such that
+Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no five-term arithmetic progression with nonzero common difference. Ben Green asks whether there are absolute constants $c,C>0$ such that
 
 $$
 r_5(N) \le C\frac{N}{(\log N)^c}\qquad(N\ge 2).
@@ -12,42 +12,70 @@ $$
 
 ## What Lean proves
 
-The main theorem in [Local.lean](Lean%20formalisation/Green9/Local.lean) has the following type.
+The following theorem in [GraphReduction.lean](Lean%20formalisation/Green9/GraphReduction.lean) displays the open premise explicitly.
 
 ```lean
-theorem r5_bound_of_local (h : LocalRegularity) :
+theorem r5_bound_of_graphRegularity (reg : GraphRegularity) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
       (r5 N : ℝ) ≤ C * N / (Real.log N) ^ c
 ```
 
-The argument `h` is essential. [Extremal.lean](Lean%20formalisation/Green9/Extremal.lean) proves that the displayed conclusion is equivalent to the uniform bound on all progression-free subsets. [Reduction.lean](Lean%20formalisation/Green9/Reduction.lean) also proves `failure_forces_bad_tests` without any regularity premise. If the proposed bound fails, every choice of starting scale and polynomial cost gives an instance where the weighted approximation fails.
+[Extremal.lean](Lean%20formalisation/Green9/Extremal.lean) proves that the conclusion is equivalent to the uniform bound on every progression-free set. Three results explain the scope of the verification.
 
-The main implication passes through three precisely defined propositions.
+- **Order two.** [`order_two_split`](Lean%20formalisation/Green9/OrderTwo.lean) proves the simultaneous approximation statement for second-order duals with no regularity assumption. It combines the large Fourier spectra into one list and constructs a common partition by simultaneous Dirichlet approximation.
+- **Order four.** [`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean) proves an unconditional approximation of the whole list of fourth-order duals by sums of graph averages. At scales $128\le J\le S$ the list of `testBudget J` duals requires at most $S^{2000}$ summands in total. For each dual, the error is at most `fineTol S / 2` at every point.
+- **An obstruction.** [`failure_forces_bad_graphs`](Lean%20formalisation/Green9/Obstruction.lean) proves that if the logarithmic bound fails, every choice of starting scale and length exponent admits a list of graph averages that defeats all common covers at the prescribed accuracy.
 
-1. [LocalRegularity](Lean%20formalisation/Green9/Local.lean) asks for one simultaneous unweighted approximation on an ordinary progression.
-2. [UnweightedRegularity](Lean%20formalisation/Green9/Unweighted.lean) gives covers of the whole group that can be refined at squared scales.
-3. [DualRegularity](Lean%20formalisation/Green9/Regularity.lean) supplies a simultaneous approximation against a controlled weight. Lean derives bounded models and the proposed upper bound from this estimate.
+## What remains to prove
 
-Lean verifies each implication in this sequence. A proof of any one of these three inputs would suffice.
+Write $G=\mathbb Z/p\mathbb Z$, with $8N<p\le16N$ prime. A graph average in the Lean argument has the form
 
-## The missing estimate
+$$
+T(x)=\mathbb E_{h,k\in G}\, f(x+h)f(x+k)f(x+h+k)
+\operatorname{Re}\!\left(1_V(h,k)c(h,k)e^{2\pi i x r(h,k)/p}\right).
+$$
 
-For a prime $8N<p\le16N$, consider the real fourth-order cube duals of functions bounded in absolute value by one on $\mathbb Z/p\mathbb Z$. The exact test family is defined in [Dual.lean](Lean%20formalisation/Green9/Dual.lean). Write $R(m)=\log(2N)/\log(2m)$. The local statement asks for fixed $K\ge128$ and an integer $e\ge1$ with the following property.
+Here $f$ is real, $c$ is complex, both are bounded in absolute value by one, and $r$ assigns a frequency to each pair of shifts. For every nonempty row or column of $V$, the graph $A$ of the restricted frequency map satisfies
 
-For $K\le J\le S$ and $S^{2e}\le\log(2N)$, take a list of `testBudget J` such duals and an ordinary progression $P\subseteq[1,N]$ with $R(|P|)\le S^e$. Resolve $1_P$ exactly as a sum of nonnegative multiples of indicators of progressions with $R(|Q|)\le S^{2e}$. For each test, the weighted sum of its absolute errors from constants on those pieces must be at most `fineTol S` times the mass of $P$. The pieces are shared by all tests. The constants may vary with the test and the piece.
+$$
+|A|\ge p/S^{1100},\qquad |A+A|\le S^{17000}p.
+$$
 
-This is a finite alternative to the manuscript's route. The draft uses graph-based tests and random progressions. The Lean project uses bounded real cube duals and, for the local route, exact covers. The change of test family and covering requirement needs mathematical justification. In particular, the graph, Fourier level-set and simultaneous approximation arguments in the PDF have not been verified end to end.
+These bounds are proved for the summands in the decomposition. [Extension.lean](Lean%20formalisation/Green9/Extension.lean) also proves that each such slice separately extends to a full graph with explicit bounds on signed sumsets and their vertical fibres. Separate extensions need not agree with one another at the missing entries of the matrix.
 
-## Proof map
+The open input [`GraphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean) asks for fixed $K\ge128$ and an integer $e\ge1$. Let $S\ge K$, $S^{2e}\le\log(2N)$ and $R(m)=\log(2N)/\log(2m)$. Given at most $S^{2000}$ graph averages and an ordinary progression $P\subseteq[1,N]$ with $R(|P|)\le S^e$, find a single exact cover
 
-| Verified part | Main files |
+$$
+1_P=\sum_Q w_Q 1_Q,\qquad w_Q\ge0,\qquad R(|Q|)\le S^{2e}
+$$
+
+by ordinary progressions such that each test $T$ admits constants $b_{T,Q}$ with
+
+$$
+\sum_Q w_Q\sum_{x\in Q}|T(x)-b_{T,Q}|\le S^{-2000}|P|.
+$$
+
+The cover must work for all tests simultaneously. The formalisation uses exact covers and real cube duals. The manuscript uses random progressions and graph-based detection. Its arguments concerning simultaneous recurrence, completion in two coordinates and the control of mixed differences have not been formally connected to this estimate.
+
+## How the proof fits together
+
+Lean verifies each implication below. Establishing any one of these four inputs independently would suffice for the proposed bound.
+
+1. [GraphRegularity](Lean%20formalisation/Green9/GraphReduction.lean) supplies a common cover for the graph averages. Summing the errors gives [LocalRegularity](Lean%20formalisation/Green9/Local.lean) for bounded fourth-order duals.
+2. Local splits assemble into [UnweightedRegularity](Lean%20formalisation/Green9/Unweighted.lean), which provides refinements at successively squared scales.
+3. Controlling the mean of the weight on the finer cells gives [DualRegularity](Lean%20formalisation/Green9/Regularity.lean).
+4. [Reduction.lean](Lean%20formalisation/Green9/Reduction.lean) combines bounded models, the record argument and the five-term count to obtain the desired inequality.
+
+| Verified step | Main files |
 | --- | --- |
-| Records, pullbacks and density estimates on progressions | [Records](Lean%20formalisation/Green9/Records.lean), [Cells](Lean%20formalisation/Green9/Cells.lean), [Scales](Lean%20formalisation/Green9/Scales.lean) |
-| Cyclic count, lifting to the interval and a strict count gap for large records | [Counts](Lean%20formalisation/Green9/Counts.lean), [Gap](Lean%20formalisation/Green9/Gap.lean) |
-| Five-term generalized von Neumann inequality, cube pairing and successive bounded models | [Transfer](Lean%20formalisation/Green9/Transfer.lean), [Dual](Lean%20formalisation/Green9/Dual.lean), [Chain](Lean%20formalisation/Green9/Chain.lean) |
-| Finite energy descent and projection onto common cells | [Model](Lean%20formalisation/Green9/Model.lean), [Projection](Lean%20formalisation/Green9/Projection.lean) |
-| Combining local covers and controlling weighted errors on refinements | [Assemble](Lean%20formalisation/Green9/Assemble.lean), [Refinement](Lean%20formalisation/Green9/Refinement.lean), [Unweighted](Lean%20formalisation/Green9/Unweighted.lean) |
-| Independent supporting lemmas on simultaneous Dirichlet approximation, subdivisions and signed sums of graphs | [Subdivision](Lean%20formalisation/Green9/Subdivision.lean), [Templates](Lean%20formalisation/Green9/Templates.lean) |
+| Fourier expansion and uniform truncation | [Fourier](Lean%20formalisation/Green9/Fourier.lean), [DualSpectrum](Lean%20formalisation/Green9/DualSpectrum.lean), [SpectralTail](Lean%20formalisation/Green9/SpectralTail.lean) |
+| Large correlations and extraction of a subset with few differences | [CorrelationPairs](Lean%20formalisation/Green9/CorrelationPairs.lean), [Extraction](Lean%20formalisation/Green9/Extraction.lean), [Walks](Lean%20formalisation/Green9/Walks.lean) |
+| Selection in both coordinates, pruning and control of the discarded mass | [Matrix](Lean%20formalisation/Green9/Matrix.lean), [Prune](Lean%20formalisation/Green9/Prune.lean), [Mask](Lean%20formalisation/Green9/Mask.lean) |
+| Fourth-order decomposition and bounds on the number of terms | [GraphTerms](Lean%20formalisation/Green9/GraphTerms.lean), [Pieces](Lean%20formalisation/Green9/Pieces.lean), [TermCount](Lean%20formalisation/Green9/TermCount.lean) |
+| Records, pullbacks and density estimates | [Records](Lean%20formalisation/Green9/Records.lean), [Cells](Lean%20formalisation/Green9/Cells.lean), [Scales](Lean%20formalisation/Green9/Scales.lean) |
+| Cyclic counts, lifting and the strict count gap | [Counts](Lean%20formalisation/Green9/Counts.lean), [Gap](Lean%20formalisation/Green9/Gap.lean) |
+| Five-term generalized von Neumann inequality and successive bounded models | [Transfer](Lean%20formalisation/Green9/Transfer.lean), [Dual](Lean%20formalisation/Green9/Dual.lean), [Chain](Lean%20formalisation/Green9/Chain.lean) |
+| Energy descent, projection and refinement | [Model](Lean%20formalisation/Green9/Model.lean), [Projection](Lean%20formalisation/Green9/Projection.lean), [Refinement](Lean%20formalisation/Green9/Refinement.lean) |
 
 ## Reproduce the checks
 
@@ -58,9 +86,9 @@ cd 'Problem 9(ii)/Lean formalisation'
 ./verify.sh
 ```
 
-The project pins Lean 4.19.0 and Mathlib v4.19.0. The script fetches the required Mathlib cache, compiles the project in a fresh temporary directory with warnings treated as errors, and runs [Audit.lean](Lean%20formalisation/Audit.lean). With an existing dependency cache, use `lake env sh ./verify.sh --offline`. The usual `lake build Green9` target is also defined.
+The project pins Lean 4.19.0 and Mathlib v4.19.0. The script fetches the required Mathlib cache, compiles the project into a fresh temporary directory with warnings treated as errors, and runs [Audit.lean](Lean%20formalisation/Audit.lean). With an existing dependency cache, use `lake env sh ./verify.sh --offline`. The usual `lake build Green9` target is also defined.
 
-The audit checks theorem dependencies across all imported project modules, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. The log also prints the main theorem types because explicit hypotheses do not appear in an axiom report.
+The audit checks theorem dependencies across all imported project modules, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. The log also prints the main theorem types because explicit hypotheses do not appear in an axiom report. A successful build establishes the displayed implications while leaving `GraphRegularity` open.
 
 ## Manuscript
 

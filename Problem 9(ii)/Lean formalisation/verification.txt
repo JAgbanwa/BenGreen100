@@ -21,7 +21,39 @@ Checking Green9.Assemble
 Checking Green9.Local
 Checking Green9.Subdivision
 Checking Green9.Templates
-Checked 300 theorem declarations in 23 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Checking Green9.Budgets
+Checking Green9.FromPartition
+Checking Green9.ProgressionPartition
+Checking Green9.Fourier
+Checking Green9.DualSpectrum
+Checking Green9.SpectralTail
+Checking Green9.Phase
+Checking Green9.LinearPartition
+Checking Green9.OrderTwo
+Checking Green9.Pad
+Checking Green9.Neighborhood
+Checking Green9.Popular
+Checking Green9.Walks
+Checking Green9.CorrelationPairs
+Checking Green9.Extraction
+Checking Green9.RowSelection
+Checking Green9.SliceBound
+Checking Green9.Prune
+Checking Green9.Matrix
+Checking Green9.GraphTerms
+Checking Green9.Mask
+Checking Green9.Greedy
+Checking Green9.Combine
+Checking Green9.Pieces
+Checking Green9.TermCount
+Checking Green9.PieceCosts
+Checking Green9.GraphReduction
+Checking Green9.Obstruction
+Checking Green9.LiftGraph
+Checking Green9.Sumset
+Checking Green9.Fibres
+Checking Green9.Extension
+Checked 476 theorem declarations in 55 modules. Axioms used: [propext, Quot.sound, Classical.choice]
 Green9.problem9ii_iff_r5 :
   Green9.Problem9ii ↔ ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
 Green9.r5_bound_of_local (h : Green9.LocalRegularity) :
@@ -32,3 +64,11 @@ Green9.r5_bound_of_dualRegularity (reg : Green9.DualRegularity) :
 'Green9.failure_forces_bad_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.subdivideFrequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.signed_sum_templates' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.r5_bound_of_graphRegularity (reg : Green9.GraphRegularity) :
+  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
+'Green9.order_two_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.dual4_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.bounded_graph_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.r5_bound_of_graphRegularity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.failure_forces_bad_graphs' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.extend_rows' depends on axioms: [propext, Classical.choice, Quot.sound]

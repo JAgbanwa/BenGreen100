@@ -32,3 +32,10 @@ run_cmd do
 #print axioms Green9.failure_forces_bad_tests
 #print axioms Green9.subdivideFrequencies
 #print axioms Green9.signed_sum_templates
+#check Green9.r5_bound_of_graphRegularity
+#print axioms Green9.order_two_split
+#print axioms Green9.dual4_decomposition
+#print axioms Green9.bounded_graph_decomposition
+#print axioms Green9.r5_bound_of_graphRegularity
+#print axioms Green9.failure_forces_bad_graphs
+#print axioms Green9.extend_rows
