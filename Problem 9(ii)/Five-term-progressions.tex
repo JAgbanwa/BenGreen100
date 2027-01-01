@@ -1,1016 +1,2631 @@
-\documentclass[11pt]{article}
-\usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage[colorlinks=true,linkcolor=blue,pdftitle={Five-term progressions and density on long progressions}]{hyperref}
-\newtheorem{lemma}{Lemma}[section]
-\newtheorem{theorem}[lemma]{Theorem}
-\newtheorem{proposition}[lemma]{Proposition}
-\newtheorem{definition}[lemma]{Definition}
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=27mm,top=27mm,bottom=28mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amsthm,amssymb,mathtools}
+\usepackage{microtype,booktabs,xcolor,fancyhdr,titlesec}
+\definecolor{navy}{RGB}{19,48,76}
+\definecolor{teal}{RGB}{0,93,97}
+\usepackage[colorlinks=true,linkcolor=navy,citecolor=teal,urlcolor=teal,
+  pdftitle={A logarithmic bound for five-term progression-free sets},
+  pdfsubject={Ben Green's Problem 9(ii) and its Lean 4 formalisation},
+  bookmarksnumbered=true]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
 \newcommand{\E}{\mathbb E}
+\newcommand{\Prb}{\mathbb P}
 \newcommand{\Z}{\mathbb Z}
-\newcommand{\T}{\mathbb T}
 \newcommand{\R}{\mathbb R}
-\newcommand{\U}[2]{\|#1\|_{U^{#2}}}
-\newcommand{\abs}[1]{\left|#1\right|}
-\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\C}{\mathbb C}
+\newcommand{\T}{\mathbb T}
 \newcommand{\ep}{e_p}
-\newcommand{\ind}{\mathbf 1}
-\newcommand{\dd}{\boldsymbol d}
-\newcommand{\hh}{\boldsymbol h}
-\newcommand{\bb}{\boldsymbol b}
-\newcommand{\ttt}{\boldsymbol t}
+\newcommand{\one}{\mathbf{1}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\DeclareMathOperator{\Fit}{Fit}
+\renewcommand{\Re}{\operatorname{Re}}
+% The third argument is the source line in the pinned revision.
+\newcommand{\lean}[3]{\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/Green9/#1.lean\#L#3}{\texttt{\small\detokenize{#2}}}}
 \setlength{\emergencystretch}{2em}
-\title{Five-term progressions and density on long progressions\\[3pt]\large A proposed proof of a logarithmic saving}
-\author{Research draft for verification}
-\date{}
+\setlength{\parindent}{1.2em}
+\setcounter{tocdepth}{1}
+\setcounter{secnumdepth}{2}
+\allowdisplaybreaks[2]
+\raggedbottom
+\widowpenalty=6000
+\clubpenalty=6000
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{navy}\textsc{Five-term progression-free sets}}
+\fancyhead[R]{\small\color{navy}Problem 9(ii)}
+\fancyfoot[C]{\small\color{navy}\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{navy}}{\thesection}{.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{navy}}{\thesubsection}{.7em}{}
 \begin{document}
-\maketitle
+\thispagestyle{plain}
+\begin{center}
+{\color{teal}\small\textsc{Ben Green's Problem 9(ii) \quad $\cdot$ \quad Lean 4 formalisation}}\par
+\vspace{12pt}
+{\LARGE\bfseries\color{navy}A logarithmic bound for five-term\\[3pt]
+progression-free sets\par}
+\vspace{9pt}
+{\small 1 January 2027}
+\end{center}
 \begin{abstract}
-Let $r_5(N)$ be the largest size of a subset of $[N]=\{1,\ldots,N\}$ with no nonconstant five-term arithmetic progression. This draft proposes a proof that $r_5(N)\ll N(\log N)^{-c}$ for an absolute $c>0$. The argument uses record values of the extremal density, a level-set estimate for Fourier transforms of multiplicative derivatives, and bounded models at a sequence of accuracies. The main technical claims are proved below to facilitate checking. This is an unrefereed argument.
+We prove that a subset of $\{1,\ldots,N\}$ containing no nonconstant
+five-term arithmetic progression has size $O(N/(\log N)^c)$ for an
+absolute $c>0$. A record-density argument reduces the problem to
+approximating a family of graph averages on the same partition into
+long arithmetic progressions. We construct that partition by completing
+partial frequency graphs, controlling their mixed differences and
+reducing the resulting local averages to a common Fourier spectrum.
+A simultaneous return estimate for squares and for cubes keeps the
+minimum length within the required range. We give the quantitative
+bounds used in the proof and identify the corresponding declarations
+in the accompanying Lean development.
 \end{abstract}
+\tableofcontents
+\vfill
+\noindent\small\color{navy}The index in Appendix~\ref{sec:index} links each numbered result
+to its Lean source. The declarations cited throughout the paper are
+also linked to their source lines in the verified revision.\par
+\normalsize\normalcolor
+\clearpage
+\section{The bound and the common partition}\label{sec:intro}
 
-\section{Strategy and conventions}
-\begin{theorem}[Proposed bound]
-There are absolute constants $c,C>0$ such that every $A\subseteq [N]$, $N\ge2$, with no five-term progression of nonzero common difference satisfies
+Write $[N]=\{1,\ldots,N\}$ and $[\ell]_0=\{0,\ldots,\ell-1\}$.
+Let $r_5(N)$ be the largest size of a set $A\subseteq[N]$ for which
+$a,a+d,a+2d,a+3d,a+4d\in A$ implies $d=0$. It suffices to take
+$a,d$ nonnegative integers, since a decreasing progression can be
+reversed. Our answer to Green's question \cite[Problem 9(ii)]{green}
+is affirmative.
+
+\begin{theorem}\label{thm:main}
+There are absolute real constants $c,C>0$ such that, for every
+integer $N\ge2$,
 \[
- |A|\le C N(\log N)^{-c}.
+                 r_5(N)\le C\,\frac{N}{(\log N)^c}.
+\]
+\end{theorem}
+The logarithm is natural. The formal statements are
+\lean{Conclusion}{r5_bound}{74} for the maximum and
+\lean{Conclusion}{five_term_bound}{80} for individual sets. Throughout,
+linked declaration names refer to the namespace \texttt{Green9}
+at the revision specified in Appendix~\ref{sec:verification}.
+
+\subsection{Notation and the exact partition}
+
+On $G=\Z/p\Z$ put $\ep(z)=\exp(2\pi i z/p)$, using any integer
+representative. We take normalized counting averages $\E$ and use
+$\widehat f(r)=\E_x f(x)\ep(-xr)$, with counting measure in
+frequency sums. In the counting argument $p$ is prime. Some auxiliary
+estimates work for every positive modulus. A function bounded by one
+has absolute value at most one everywhere.
+
+A progression $P=P(a,q,\ell)=\{a+qi:i\in[\ell]_0\}$ has positive
+integer step $q$ and nonnegative initial point $a$. For a finite
+list of real functions $T_i$ on the nonnegative integers write
+$\Fit(P,T;L,\varepsilon)$ when there is a disjoint partition of $P$
+into progressions $Q$ of length at least $L$ and constants $b_{i,Q}$
+such that
+\begin{equation}\label{eq:fit}
+       \sum_Q\sum_{x\in Q}|T_i(x)-b_{i,Q}|
+            \le\varepsilon |P|\qquad\text{for every }i .
+\end{equation}
+This is \lean{APFit}{APFit}{15}. When the tests are defined on $G$,
+we evaluate them at the residue of $x$. The constants may vary with
+the test. All tests use exactly the same children.
+
+We will repeatedly use \lean{StepPartition}{step_partition}{31}.
+If $s,m\ge1$ and $sm\le\ell$, split the index interval by residue
+modulo $s$. Each class has at least $m$ points. Cut it into blocks
+of $m$ consecutive points in that class, adjoining any remainder to
+the last block. The resulting progressions have step $qs$ and lengths
+between $m$ and $2m$. Summing any error function over them counts
+every parent point once. The same identity allows such partitions
+to be refined and their errors to be added.
+
+\subsection{The graph estimate}
+
+A graph test at scale $S$ is a real function
+\begin{equation}\label{graph}
+ T(x)=\Re\,\E_{h,k\in G} f(x+h)f(x+k)f(x+h+k)
+               \one_V(h,k)c(h,k)\ep(xr(h,k)),
+\end{equation}
+where $f:G\to\R$ and $c:G^2\to\C$ are bounded by one,
+$r:G^2\to G$ and $V\subseteq G^2$. For each nonempty row of $V$ the
+graph $B=\{(k,r(h,k)):(h,k)\in V\}$, with $h$ fixed, satisfies
+\[
+            |B|\ge p/S^{1100},\qquad |B+B|\le S^{17000}p .
+\]
+Require the corresponding conditions with the roles of the coordinates
+interchanged. This is \lean{GraphReduction}{GraphTest}{18}.
+Put $R_N(\ell)=\log(2N)/\log(2\ell)$.
+
+\begin{theorem}[Common partition for graph tests]\label{thm:graph}
+There is an absolute integer $e\ge1$ with the following property.
+Let $N\ge2$, let $8N<p\le16N$ be prime, and suppose that
+$S\ge128$ and $S^{2e}\le\log(2N)$. Let $P\subseteq[N]$ be a
+progression of length $\ell\ge1$ with $R_N(\ell)\le S^e$.
+For any list of at most $S^{2000}$ graph tests at scale $S$ there is
+a partition satisfying \eqref{eq:fit} with
+$\varepsilon=S^{-2000}$ and $R_N(|Q|)\le S^{2e}$ for every child.
+\end{theorem}
+
+We deduce this from \lean{Conclusion}{common_progression_cover}{41}
+in Section~\ref{sec:cost}. Taking the child indicators gives
+\lean{GraphReduction}{GraphRegularity}{56}, proved in
+\lean{Conclusion}{graphRegularity}{58}. There is no exceptional set of
+parent points. The errors in \eqref{eq:fit} are controlled in total
+for each test, which suffices for the density argument.
+
+\paragraph{Order of proof.}
+Sections~\ref{sec:records}--\ref{sec:weighted} reduce the main theorem
+to simultaneous approximation of fourth-order dual functions.
+Section~\ref{sec:decomp} reduces these to \eqref{graph}.
+We then prove Theorem~\ref{thm:graph}. The completion in
+Section~\ref{sec:completion} gives total lines in two directions.
+Sections~\ref{explicit} and~\ref{sec:steps} choose steps that control
+their phases. Sections~\ref{sec:local}--\ref{sec:local-fit} treat the local averages that
+arise on subdividing the original tests in Section~\ref{sec:boxes}.
+The last step is to bound the required parent length uniformly in the
+desired child length.
+
+\section{Records and a gap in progression counts}\label{sec:records}
+
+The first step is to choose a set whose relative density can be
+controlled on every long progression at once. This choice gives only
+upper bounds. Equality of two global means will turn them into a
+two-sided estimate at the start of the counting argument.
+
+For an integer $n\ge1$ put $L_n=\log(2n)$, and write $L=L_N$.
+Fix $c>0$. Give a five-term progression-free set $B\subseteq[n]$
+weight
+\[
+             w_c(n,B)=\frac{|B|}{n}L_n^c .
+\]
+Call $(N,A)$ a \emph{record} if $A\subseteq[N]$ is progression-free
+and its weight is at least that of every such pair $(n,B)$ with
+$1\le n\le N$. Ties are allowed in \lean{Basic}{IsRecord}{26}.
+Here and below progression-freeness refers to nonconstant five-term
+progressions.
+
+\begin{lemma}[Record selection and restriction]\label{lem:recordselection}
+If the weights are unbounded, there are records of weight at least
+one with arbitrarily large $N$. For any such record put
+$\alpha=|A|/N$. Then $\alpha^{-1}\le L^c$, and every ordinary
+progression $P=a+q[\ell]_0\subseteq[N]$, with $q>0$ and $\ell\ge1$,
+satisfies
+\begin{equation}\label{eq:recorddensity}
+             \frac{|A\cap P|}{\ell}
+               \le \alpha R_N(\ell)^c .
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Given a cutoff $M\ge1$, take a weight larger than both one and the
+largest weight through length $M$. Maximize again over all lengths
+up to the length of this example. The search is finite, and the
+maximizer has length greater than $M$. This is
+\lean{Records}{arbitrarily_large_records}{54}. The reciprocal bound follows
+from the definition of the weight.
+
+The map $i\mapsto a+(i-1)q$ on $[\ell]$ is injective and takes a
+progression of positive difference $s$ to one of difference $qs$.
+The preimage of $A$ is therefore progression-free, with cardinality
+$|A\cap P|$. Since $\ell\le N$, comparison of weights gives
+\[
+       \frac{|A\cap P|}{\ell}L_\ell^c\le\alpha L^c ,
+\]
+which is \eqref{eq:recorddensity}. See
+\lean{Records}{pullback_APFree}{82} and
+\lean{Records}{IsRecord.progression_density}{141}.
+\end{proof}
+
+If Theorem~\ref{thm:main} fails, the weights must be unbounded for
+\emph{every} $c>0$. Indeed a uniform upper bound $C$ gives
+$|B|\le Cn/(\log n)^c$ for $n\ge2$ by $L_n\ge\log n$.
+The maximum defining $r_5(n)$ is attained, since the empty set is
+eligible and there are only finitely many subsets. See \lean{Extremal}{r5_attained}{29}
+and \lean{Extremal}{card_le_r5}{40}. This passage
+between the two formulations is \lean{Extremal}{problem9ii_iff_r5}{46},
+and the resulting selection is \lean{Records}{records_of_failure}{195}.
+
+\subsection{Local means and the diagonal}
+
+Let $N\ge2$ and let $8N<p\le16N$ with $p$ prime. View $[N]$ as a
+subset of $G$ via its ordinary representatives. For a record of
+weight at least one set
+\[
+     I=\one_{[N]},\qquad f=\alpha^{-1}\one_A,\qquad
+     \ip{u}{v}=\E_{x\in G} u(x)v(x)
+\]
+for real functions. Thus $0\le f\le L^c$ and
+$\E f=\E I=N/p$ by \lean{Extremal}{equal_mean}{81}.
+A \emph{cell of ratio at most $D$}, $D\ge1$, is either a nonnegative
+multiple of $\one_P$ for a progression as in
+\eqref{eq:recorddensity} with $R_N(\ell)\le D$, or any nonnegative
+function supported on $G\setminus[N]$.
+This is \lean{Cells}{GoodCell}{18}. For every such cell $u$,
+\begin{equation}\label{eq:localrecord}
+       \ip{f}{u}\le D^c\,\E u,\qquad
+       \ip{f-I}{u}\le (D^c-1)\E u .
+\end{equation}
+Indeed, on an interior cell use \eqref{eq:recorddensity} and
+$\ip{I}{u}=\E u$. Both correlations vanish on an exterior cell.
+These two bounds are \lean{Cells}{GoodCell.local_mean}{79} and
+\lean{Cells}{GoodCell.local_excess}{95}.
+
+Define the normalized count, including zero difference, by
+\[
+   \Lambda(g)=\E_{x,r\in G}\prod_{i=0}^4 g(x+ir).
+\]
+The following strict gap will be contradicted by transferring the
+count between a sequence of bounded functions.
+
+\begin{lemma}[Count gap]\label{lem:recordgap}
+If $N\ge 2^{40}$ and $0<c\le 1/8$, then
+\[
+                 |\Lambda(f)-\Lambda(I)|>\frac{1}{32768}.
+\]
+\end{lemma}
+
+\begin{proof}
+For a progression in $G$ with all five representatives $x_i$ in
+$A$, the congruences $x_i+x_{i+2}\equiv 2x_{i+1}\pmod p$ for
+$i=0,1,2$ hold over the integers, as both sides are at most
+$2N<p$. The representatives form an integer progression, hence
+are constant. The cyclic difference is zero. Consequently
+$p^2\Lambda(\one_A)=|A|$ by \lean{Counts}{free_count}{85}, and
+\[
+       p^2\Lambda(f)=\alpha^{-5}|A|=N\alpha^{-4}
+                      <N^2/128 .
+\]
+For the last inequality, $\alpha^{-8}\le L^{8c}\le 2N<(N/128)^2$.
+In the opposite direction put $m=\lceil N/8\rceil$. Every start
+in $[m]$ and every difference in $[m]_0$ give a progression in
+$[N]$, since $5m-4\le N$. Thus
+$p^2\Lambda(I)\ge m^2\ge N^2/64$ by
+\lean{Counts}{interval_count}{115}. Subtracting and using $p\le16N$
+gives the claimed separation, as in \lean{Gap}{record_gap}{68}.
+\end{proof}
+
+\section{Fourth-order tests and bounded models}\label{sec:cubemodels}
+
+An estimate comparing $f$ directly with $I$ would have to allow
+for four factors as large as $\alpha^{-1}$. Instead we compare
+successive functions of heights $J$ and $2J$. The error at each
+step will be summable in $J$, independently of the final height.
+
+\subsection{Removal of the four auxiliary factors}
+
+For $g:G\to\R$ write $\Delta_h g(x)=g(x)g(x+h)$. Define
+\[
+ C_0(g)=\E_x g(x),\qquad C_{n+1}(g)=\E_h C_n(\Delta_h g).
+\]
+The associated dual function omits the vertex at the base of a cube,
+\begin{equation}\label{eq:dualdef}
+ D_n g(x)=\E_{h\in G^n}
+       \prod_{\substack{\omega\in\{0,1\}^n\\ \omega\ne0}}
+                       g(x+\omega\cdot h).
+\end{equation}
+Indeed $D_0g=1$ and grouping vertices by their last coordinate gives
+$D_{n+1}g(x)=\E_h g(x+h)D_n(\Delta_h g)(x)$, the recursion in
+\lean{Dual}{dual}{13}. Including the omitted vertex gives
+$C_n(g)=\ip{g}{D_ng}$ by \lean{Dual}{cube_pairing}{17}.
+Call $D_4g$ with $g$ real and $|g|\le1$ a \emph{dual test}. Every
+such test has absolute value at most one. For $|v|\le H$ with $H>0$,
+the single test $D_4(v/H)$ yields
+\begin{equation}\label{eq:singletest}
+   C_4(v)=H^{15}\ip{v}{D_4(v/H)}\le H^{15}\delta
+   \quad\text{if}\quad |\ip{v}{t}|\le\delta
+                      \ \text{for all dual tests }t .
+\end{equation}
+This normalization accounts for the power fifteen in
+\lean{Dual}{dual_detect}{63}.
+
+\begin{lemma}[Transfer of a count]\label{lem:recordtransfer}
+Suppose $p>8$ is prime, $B\ge0$, $|g|,|h|\le B$ and
+$C_4(h-g)\le\varepsilon^{16}$ for $\varepsilon\ge0$. Then
+\[
+                |\Lambda(h)-\Lambda(g)|\le 5 B^4\varepsilon .
+\]
+\end{lemma}
+
+\begin{proof}
+Write $\phi_j(x,r)=x+jr$. To isolate the $i$th factor in a mixed
+count we use, for each $j\ne i$ in $\{0,\ldots,4\}$, the direction
+\[
+            d_j(s)=\left(\frac{-js}{i-j},\frac{s}{i-j}\right)\in G^2 .
+\]
+The denominators are invertible. Translation by $d_j(s)$ fixes
+$\phi_j$ and adds $s$ to $\phi_i$.
+
+Here is the Cauchy--Schwarz step. If $a(z)$ is invariant under the
+direction $d=d_j$ and $|a|\le B$, then for any real $b$ on $G^2$,
+\begin{equation}\label{eq:removeaux}
+  \big(\E_z a(z)b(z)\big)^2
+    \le B^2\E_{z,s} b(z)b(z+d(s)).
+\end{equation}
+In the average on the left we may replace $b(z)$ by
+$\E_t b(z+d(t))$. Apply Cauchy--Schwarz and expand the square of
+this last average using shifts $t,t+s$. A translation of $z$ by
+$d(t)$ gives the right-hand side.
+
+For a set $U$ of $m$ auxiliary indices, let $F_j$ on $G^2$ be
+bounded by $B$ in absolute value and invariant under $d_j$, for
+$j\in U$. We claim
+\begin{equation}\label{eq:directional}
+ \left(\E_z v(\phi_i(z))\prod_{j\in U}F_j(z)\right)^{2^m}
+              \le (B^m)^{2^m} C_m(v).
+\end{equation}
+For $m=0$ this is equality because $\phi_i$ is uniform. For $m>0$
+remove $F_j$ by \eqref{eq:removeaux}. The new target is
+$\Delta_s v$ evaluated at $\phi_i$, and each surviving factor is
+$F_k(z)F_k(z+d_j(s))$. This product is bounded by $B^2$ and
+retains its own invariance, since translations commute. Raise the
+bound to the power $2^{m-1}$, move this power inside the $s$-average
+by convexity and apply induction at fixed $s$. The coefficient is
+\[
+    (B^2)^{2^{m-1}}\big((B^2)^{m-1}\big)^{2^{m-1}}
+           =(B^m)^{2^m}.
+\]
+Averaging $C_{m-1}(\Delta_s v)$ finishes
+\eqref{eq:directional}, the estimate of
+\lean{Transfer}{directional_bound}{92}.
+
+Change the five slots from $g$ to $h$ one at a time. In each
+difference the changed slot contributes $v=h-g$, and each of the
+other four factors depends only on its respective $\phi_j$.
+Taking sixteenth roots in \eqref{eq:directional} bounds each
+difference by $B^4\varepsilon$. Summation gives
+\lean{Transfer}{transfer}{231}.
+\end{proof}
+
+\subsection{Doubling the height}
+
+The tolerances and the size of the test list used below are
+\begin{equation}\label{eq:dualbudgets}
+ \tau(J)=\frac{(J^{-8})^{16}}{4(4J)^{15}},\qquad
+ b(J)=\left\lfloor\frac{J^2}{\tau(J)^2}\right\rfloor+1,\qquad
+ \sigma(S)=\frac{\tau(S)}{256S^2}.
+\end{equation}
+In particular $\tau(J)=2^{-32}J^{-143}$ and
+$\sigma(S)=2^{-40}S^{-145}$. A \emph{model of $f$ at height $J$}
+is a real function $g$ with
+\[
+           |g|\le J,\qquad
+           |\ip{f-g}{t}|\le 2\tau(J)
+                      \quad\text{for every dual test }t.
+\]
+We use the same test class at all heights, as in
+\lean{Chain}{GoodModel}{30}.
+
+\begin{lemma}[Dyadic comparison]\label{lem:dyadiccomparison}
+Let $g$ be a model at height $K>0$. Suppose there is a model at
+every height $J\ge K$ for which $J<\|f\|_\infty$. Then
+\[
+               |\Lambda(f)-\Lambda(g)|\le 160/K^4 .
+\]
+\end{lemma}
+
+\begin{proof}
+For models $u,v$ at heights $J,2J$ we have $|v-u|\le4J$. On
+subtracting the two discrepancies against the same test $t$ we
+obtain
+\[
+     |\ip{v-u}{t}|\le 2\tau(J)+2\tau(2J)\le4\tau(J).
+\]
+By \eqref{eq:singletest} the resulting bound on $C_4(v-u)$ is
+$(4J)^{15}4\tau(J)=(J^{-8})^{16}$. Lemma~\ref{lem:recordtransfer}
+with $B=2J$ gives
+\[
+        |\Lambda(v)-\Lambda(u)|\le 5(2J)^4J^{-8}=80/J^4
+\]
+as in \lean{Chain}{model_step}{33}. Start at $g$ and double the height
+until it is at least $\|f\|_\infty$, making at least one step.
+At that final height use $f$ itself. Summing the finite sequence
+of errors gives at most $80K^{-4}\sum_{a\ge0}2^{-4a}\le160K^{-4}$,
+the bound of \lean{Chain}{multiscale}{64}.
+\end{proof}
+
+\subsection{How many tests suffice?}
+
+\begin{lemma}[Finite energy descent]\label{lem:recordenergy}
+Fix $J>0$ and put $\rho=\tau(J)$. Suppose that for each list
+$t_1,\ldots,t_{b(J)}$ of dual tests there is a function $g$ with
+$|g|\le J$ and $|\ip{f-g}{t_j}|\le\rho$ for every member of the
+list. Then there is a model of $f$ at height $J$.
+\end{lemma}
+
+\begin{proof}
+Suppose no model exists. Starting with $z_0=0$, at each stage
+choose a test $t_i$ with $|\ip{f-z_{i-1}}{t_i}|>2\rho$.
+Choose $u_i=t_i$ or $-t_i$ to make the correlation positive and set
+\[
+        z_i(x)=\max\{-J,\min\{J,z_{i-1}(x)+\rho u_i(x)\}\}.
+\]
+Thus every iterate is eligible for the next choice of test.
+Record the tests $t_i$ with their original signs. After
+$b(J)$ steps take the single function $g$ supplied by the
+hypothesis for the resulting list. For each step,
+\[
+   \ip{z_{i-1}-g}{u_i}=
+   \ip{f-g}{u_i}-\ip{f-z_{i-1}}{u_i}<-\rho .
+\]
+Clipping to $[-J,J]$ can only decrease the distance to $g(x)$.
+Expanding the square and using $|u_i|\le1$ gives
+\begin{align*}
+ \E(z_i-g)^2
+    &\le \E(z_{i-1}-g)^2
+             +2\rho\ip{z_{i-1}-g}{u_i}+\rho^2\E u_i^2\\
+    &\le \E(z_{i-1}-g)^2-\rho^2 .
+\end{align*}
+Since $\E g^2\le J^2$, the last energy is at most
+$J^2-b(J)\rho^2<0$, a contradiction. The strict inequality is
+\lean{Regularity}{testBudget_spec}{33}. Choosing the comparison
+function after all the updates is the key to
+\lean{Model}{dense_model}{139}.
+\end{proof}
+
+\section{From graph regularity to the extremal bound}\label{sec:weighted}
+
+Let $e$ be the positive integer in Theorem~\ref{thm:graph} and set
+$d=2e$. Write $K$ for a fixed starting height, which we can take to
+be $128$. We shall use the graph
+theorem first with uniform measure on a progression. The difficulty
+is that our projection onto the cells will involve the weight $J+f$,
+which may be very large on a small part of a cell. To handle this
+we refine the cells at scales $J,J^2,J^4,\ldots$ while keeping the
+list of $b(J)$ tests fixed.
+
+\subsection{Common covers and their refinements}
+
+For a finite family $a=(a_i)$ of cells, real constants
+$\beta=(\beta_i)$ and a nonnegative function $w$ define
+\[
+       \mathcal O_w(a,\beta,t)=
+           \sum_i\E_x a_i(x)w(x)|t(x)-\beta_i| .
+\]
+This is \lean{Refinement}{oscillation}{18}. Fix $J\ge K$ with $J^d\le L$
+and dual tests $t_j$ for $1\le j\le b(J)$. At a scale $S\ge J$,
+a \emph{cover} for this list consists of cells $a_i$ of ratio at most
+$S^d$ and real constants $\beta_{ji}$ satisfying
+\begin{equation}\label{eq:uniformcover}
+  \sum_i a_i(x)=1\quad(x\in G),\qquad
+   \mathcal O_1(a,\beta_j,t_j)\le \sigma(S)\quad(1\le j\le b(J)).
+\end{equation}
+The first identity allows overlapping cells. A refinement
+$a'$ of $a$ comes with a map $\pi$ from child indices to parent
+indices such that $a_i=\sum_{\pi(k)=i}a'_k$ pointwise.
+
+\begin{lemma}[Uniform refinement]\label{lem:uniformrefine}
+There is a cover at $J$. Every cover at $S\ge J$ has a refinement
+which is a cover at $S^2$ whenever $(S^2)^d\le L$.
+\end{lemma}
+
+\begin{proof}
+First consider any $S\ge J$ with $S^d\le L$ and an ordinary
+progression $P\subseteq[N]$ of ratio at most $S^e$.
+Apply Theorem~\ref{thm:decomp} to the fixed list at scale $S$.
+We obtain graph tests $T_{ji}$ of the form \eqref{graph}, with
+$i\in I_S$, such that
+\[
+  \left|t_j(x)-\sum_{i\in I_S}T_{ji}(x)\right|\le \sigma(S)/2,
+  \qquad b(J)|I_S|\le S^{2000},\qquad
+  |I_S|S^{-2000}\le\sigma(S)/2 .
+\]
+Here the last estimate uses the individual term count
+$|I_S|\le S^{1407}$, as in \lean{TermCount}{term_error_bound}{79}.
+
+Use Theorem~\ref{thm:graph} once on the entire family indexed by
+$(j,i)$. Take $v_k=\one_{Q_k}$ for the children of the resulting
+partition. These are cells of ratio at most $S^{2e}=S^d$ summing
+to $\one_P$. Dividing \eqref{eq:fit} by $p$ gives, for the constants
+$\gamma_{jik}$ supplied there,
+\[
+     \mathcal O_1(v,\gamma_{ji},T_{ji})
+                  \le S^{-2000}\E\one_P .
+\]
+Set $\beta_{jk}=\sum_i\gamma_{jik}$. By the triangle inequality,
+\begin{align*}
+  \mathcal O_1(v,\beta_j,t_j)
+  &\le \frac{\sigma(S)}{2}\sum_k\E v_k+
+                          \sum_i\mathcal O_1(v,\gamma_{ji},T_{ji})\\
+  &\le \left(\frac{\sigma(S)}2+|I_S|S^{-2000}\right)\E\one_P
+    \le \sigma(S)\E\one_P .
+\end{align*}
+The pointwise approximation error is paid once per test. This is
+\lean{Combine}{split_of_sum}{15} in the proof of
+\lean{GraphReduction}{local_of_graphRegularity}{70}.
+
+Scaling the $v_k$ gives the same assertion with $\one_P$ replaced
+by $u=\lambda\one_P$, $\lambda\ge0$. If $u$ is exterior, split it
+into $u(y)\one_{\{y\}}$ and take $t_j(y)$ as the corresponding
+constant. All errors are then zero by \lean{Initial}{exterior_split}{54}.
+Thus each parent $u$ of ratio at most $S^e$ splits into children
+of ratio at most $S^d$ with error at most $\sigma(S)\E u$ for
+each $j$.
+
+Start with $I$ and $1-I$, two cells of ratio at most one, and
+split at $S=J$. Index all the children by pairs consisting of the
+parent and the index within that parent. Their sum is one, and
+the sum of the errors is at most $\sigma(J)$, since the parent
+masses sum to one. This assembly is \lean{Assemble}{assemble}{16}.
+Now a cover at $S$ has ratio bound $S^{2e}=(S^2)^e$, exactly the
+parent bound for another split at $S^2$. Apply the same construction
+to all its cells. Projection of the pairs onto their first indices
+is the required map $\pi$. This proves the refinement assertion
+of \lean{Local}{unweighted_of_local}{58}.
+\end{proof}
+
+\subsection{Changing from uniform to weighted averages}
+
+Call a function $F$ \emph{controlled} if $0\le F\le L^c$ and
+$\ip{F}{u}\le D^c\E u$ for all cells $u$ of ratio at most $D$,
+for every $D\ge1$. The record function $f$ is controlled by
+\eqref{eq:localrecord}, as recorded in
+\lean{Regularity}{record_controlled}{23}.
+
+\begin{lemma}[Weighted approximation]\label{lem:recordweight}
+Suppose $c>0$, $cd\le1$ and $F$ is controlled. For the common
+cover at $J$ from Lemma~\ref{lem:uniformrefine} we have
+\begin{equation}\label{eq:weightedcover}
+              \mathcal O_{J+F}(a,\beta_j,t_j)\le\tau(J)/16
+              \quad (1\le j\le b(J)).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Keep $w=J+F$ fixed throughout. Fix a test $t=t_j$ and omit its
+index on the constants. Starting at $S=J$, refine to $S^2$
+whenever $L^c>S^2$. The new scale is admissible, because
+\[
+           (S^2)^d\le L^{cd}\le L
+\]
+by \lean{Scales}{budget_bound}{45}. Since $S^2\ge 2S$, this process
+terminates. We prove backwards at each scale that
+$\mathcal O_w(a,\beta,t)\le \tau(S)/16$ for the cover there.
+At the last scale $J+F\le2S^2$ pointwise, so the error is at
+most $2S^2\sigma(S)\le\tau(S)/16$.
+
+For a refinement $(a',\beta')$ at $S^2$, the mean on each child
+satisfies
+\begin{equation}\label{eq:childmean}
+ \E a'_k w\le \big(J+((S^2)^d)^c\big)\E a'_k
+                            \le 4S^2\E a'_k .
+\end{equation}
+Indeed $cd\le1$ gives $((S^2)^d)^c\le S^2$ by
+\lean{Scales}{local_growth}{55}. Applying the triangle inequality
+on the child first with weight $w$ gives
+\[
+ \E a'_k w|t-\beta_{\pi(k)}|
+  \le \E a'_k w|t-\beta'_k|
+       +|\beta'_k-\beta_{\pi(k)}|\E a'_k w .
+\]
+The difference of constants can be estimated with uniform measure,
+since
+\[
+ |\beta'_k-\beta_{\pi(k)}|\E a'_k
+     \le \E a'_k|t-\beta'_k|+\E a'_k|t-\beta_{\pi(k)}|.
+\]
+Combine this with \eqref{eq:childmean} and sum over $k$, using the
+pointwise refinement identities. We obtain
+\begin{align*}
+ \mathcal O_w(a,\beta,t)
+    &\le \mathcal O_w(a',\beta',t)
+       +4S^2\big(\mathcal O_1(a,\beta,t)
+                       +\mathcal O_1(a',\beta',t)\big)\\
+    &\le \tau(S^2)/16+4S^2\big(\sigma(S)+\sigma(S^2)\big)
+      \le \tau(S)/16 .
+\end{align*}
+The first inequality is \lean{Refinement}{oscillation_step}{62}.
+For the last one, $\tau(S^2)\le\tau(S)/2$ and
+$\sigma(S^2)\le\sigma(S)/2$ for $S\ge2$, so the two contributions
+are at most $\tau(S)/32$ and $6\tau(S)/256$ respectively.
+This is \lean{Tolerance}{fineTol_step}{54}. Returning to the original
+scale proves \eqref{eq:weightedcover}. In particular the cells
+used at the end of the argument still have ratio at most $J^d$,
+even when the proof required much finer cells.
+This is the weighted conclusion of
+\lean{Unweighted}{dualRegularity_of_unweighted}{103}.
+\end{proof}
+
+\subsection{Projection and the initial model}
+
+We now return to the record function $f$. For clarity we allow
+the small error in the identity $\sum_i a_i=1$ permitted by
+\lean{Regularity}{ApproxOnCells}{43}. This also displays precisely
+where we use equality of the global means. For each list of
+$b(J)$ tests suppose that cells of ratio at most $J^d$ and
+constants $\beta_{ji}$ satisfy
+\begin{equation}\label{eq:recordmarginal}
+ \begin{aligned}
+    s&=\sum_i a_i,\qquad
+    M=\E (J+f)|1-s|\le \tau(J)/16,\\
+    \mathcal O_{J+f}(a,\beta_j,t_j)&\le\tau(J)/16
+                  \qquad(1\le j\le b(J)).
+ \end{aligned}
+\end{equation}
+The preceding construction gives these estimates with $M=0$.
+
+\begin{proposition}[Models from cells]\label{prop:recordmodels}
+If $cd\le1$ and \eqref{eq:recordmarginal} holds for each such
+list, there is a model of $f$ at height $J$. If in addition
+$(J^d)^c-1\le\tau(J)/16$, then $I$ is itself a model at $J$.
+\end{proposition}
+
+\begin{proof}
+Fix a list and take the corresponding cells. For each $i$ let
+\[
+      m_i=\frac{\ip{f}{a_i}}{\E a_i}
+\]
+when the denominator is positive and put $m_i=0$ otherwise.
+Then $\ip{f-m_i}{a_i}=0$ in both cases. Also
+$0\le m_i\le (J^d)^c\le J$ by \eqref{eq:localrecord}.
+Form
+\[
+             h=\sum_i a_im_i,\qquad g=\min\{J,h\}.
+\]
+As $0\le h\le Js$, we have $|h-g|\le J|1-s|$. Consequently
+\[
+   \left|f-g-\sum_i a_i(f-m_i)\right|
+            =|f(1-s)+h-g|\le (J+f)|1-s|.
+\]
+Pair with $t_j$ and subtract the constant $\beta_{ji}$ from
+$t_j$ in each cell, using its zero residual mean. Since
+$|t_j|\le1$ and $|f-m_i|\le J+f$,
+\[
+       |\ip{f-g}{t_j}|
+           \le M+\mathcal O_{J+f}(a,\beta_j,t_j)
+           \le\tau(J).
+\]
+Thus $g$ works for the whole list. This projection is
+\lean{Projection}{projectTestsApprox}{105}. Lemma~\ref{lem:recordenergy}
+gives the first assertion, as in \lean{Regularity}{regular_model}{67}.
+
+For the second assertion fix a single test $t$, repeated $b(J)$
+times, and take the cells for that list. Put
+$v=f-I$, $\delta=(J^d)^c-1$ and $r_i=\ip{v}{a_i}$.
+By \eqref{eq:localrecord} we have $r_i\le\delta\E a_i$. Hence
+\[
+  |r_i|\le 2\delta\E a_i-r_i,\qquad
+  -\sum_i r_i=\E v(1-s)\le M ,
+\]
+where the second relation uses $\E v=0$ and $|v|\le 1+f$.
+Clip the constants for $t$ to $[-1,1]$, which cannot increase
+the pointwise error. Pair $v$ with $t$ by first inserting $s$,
+then replacing $t$ by these constants on the cells. This gives
+\begin{align*}
+  |\ip{v}{t}|
+      &\le M+\mathcal O_{J+f}(a,\beta_1,t)+\sum_i|r_i|\\
+      &\le 2M+\mathcal O_{J+f}(a,\beta_1,t)+2\delta\,\E s .
+\end{align*}
+The second copy of $M$ accounts for the error in summing the
+$r_i$, as in \lean{Projection}{projectIntervalBound}{169}. Since
+$J\ge1$ and $\tau(J)\le1$, we have $\E s\le1+M\le2$.
+The bound is therefore at most $7\tau(J)/16\le 2\tau(J)$.
+As $|I|\le1\le J$, this proves \lean{Regularity}{regular_interval}{96}.
+\end{proof}
+
+\subsection{Choosing the exponent and closing the argument}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main} from Theorems~\ref{thm:graph}
+and~\ref{thm:decomp}]
+With $K,d$ already fixed, choose
+\begin{equation}\label{eq:recordexponent}
+    c=\min\left\{\frac18,\frac1d,
+             \frac{\log(1+\tau(K)/16)}{\log(K^d)}\right\}>0 .
+\end{equation}
+Then $cd\le1$ and $(K^d)^c-1\le\tau(K)/16$, as in
+\lean{Scales}{choose_exponent}{13}. If the claimed bound fails,
+Lemma~\ref{lem:recordselection} supplies a record of weight at
+least one so large that $N\ge2^{40}$ and $K^d\le L$.
+Choose a prime $8N<p\le16N$ by Bertrand's postulate.
+
+At height $K$ the weighted approximation of
+Lemma~\ref{lem:recordweight} gives \eqref{eq:recordmarginal}, so
+Proposition~\ref{prop:recordmodels} supplies $I$ as the initial
+model. Whenever $J\ge K$ and $J<\|f\|_\infty$, the bound
+$\|f\|_\infty\le L^c$ implies $J^d\le L^{cd}\le L$.
+Thus the same approximation and the first part of the proposition
+supply a model at every height needed by
+Lemma~\ref{lem:dyadiccomparison}. It follows that
+\[
+       |\Lambda(f)-\Lambda(I)|
+                  \le\frac{160}{K^4}\le\frac{1}{32768},
+\]
+contradicting Lemma~\ref{lem:recordgap}.
+
+In the contrapositive formulation of
+\lean{Reduction}{record_obstruction}{16}, the strict count gap forces
+\eqref{eq:recordmarginal} to fail for some list at some height
+$K\le J$ with $J^d\le L$. The cover construction excludes exactly
+this failure. The resulting implication for the extremal function
+is \lean{GraphReduction}{r5_bound_of_graphRegularity}{90}.
+\end{proof}
+
+\section{From fourth cube duals to graph tests}\label{sec:decomp}
+
+We first prepare the list to which Theorem~\ref{thm:graph} will apply.
+Expanding two directions of a cube gives a uniformly summable Fourier
+series. For each of its large modes we must still find a domain on which
+the frequency graph has small sumsets in \emph{both} directions.
+The key is an extraction estimate that remains valid on every subset of
+a slice.
+
+For $128\le J\le S$ put
+\begin{equation}\label{eq:mode-parameters}
+ \eta=\frac{\sigma(S)}4,\qquad
+ w=\lfloor\eta^{-2}\rfloor+1,\qquad
+ \delta=\frac{\eta}{w},\qquad
+ \theta=\frac{\eta^4\delta}{1024},\qquad
+ v=\lfloor\theta^{-1}\rfloor+1 .
+\end{equation}
+The common index set is $I_S=[w]_0\times[v]_0$. Its coordinates will
+select a Fourier mode and a piece of its domain, respectively.
+
+\begin{theorem}\label{thm:decomp}
+Let $128\le J\le S$. For any $b(J)$ dual tests $t_j=D_4 f_j$ on $G$,
+with $f_j$ real and $|f_j|\le1$, there exist graph tests $T_{j,i}$
+at scale $S$, $i\in I_S$, such that
+\[
+ b(J)|I_S|\le S^{2000},\qquad
+ \left|t_j(x)-\sum_{i\in I_S}T_{j,i}(x)\right|\le \frac{\sigma(S)}2
+ \quad\text{for all }j,\ x\in G .
 \]
 \end{theorem}
 
-Suppose the asserted estimate fails for every $c>0$. Select $c_i\downarrow0$ and arbitrarily large records $N=N_i$ of
+This is \lean{GraphReduction}{bounded_graph_decomposition}{42}.
+The assertion holds for every positive modulus $p$. In particular the
+pointwise error is unchanged when we later restrict to a progression.
+
+\subsection{Uniform truncation}
+
+For $g:G\to\R$ character orthogonality gives
 \[
- (\log(2N))^{c_i} r_5(N)/N .
+ g(x)=\sum_r\widehat g(r)\ep(xr),\qquad
+ \sum_r|\widehat g(r)|^2=\E_x g(x)^2
 \]
-Such records exist because for each fixed $c_i$ the displayed sequence is unbounded. Choose an extremal set $A$, put $\alpha=|A|/N$, and take a prime $8N<p<16N$. On $G=\Z/p\Z$ write $f=\ind_A/\alpha$ and $I=\ind_{[N]}$. We have $\alpha^{-1}=(\log p)^{o(1)}$ and for every ordinary subprogression $P$ of $[N]$,
-\begin{equation}\label{record}
- \E_P f\le(\log(2N)/\log(2|P|))^{c_i}.
+(\lean{Fourier}{coeff_inversion}{19}, \lean{Fourier}{coeff_parseval}{38}).
+In $D_2g(x)$ expand $g(x+u+v)$ by conjugating the inversion formula.
+The identity $-(x+u+v)=-(x+u)-(x+v)+x$ separates the averages over
+$u$ and $v$, giving
+\[
+ D_2g(x)=\E_{u,v}g(x+u)g(x+v)g(x+u+v)
+ =\sum_r \widehat g(r)^2\overline{\widehat g(r)}\,\ep(xr).
+\]
+If $|g|\le1$, there are at most $\eta^{-2}$ frequencies with
+$|\widehat g(r)|\ge\eta$. The sum of the moduli of all other terms is
+at most $\eta\sum_r|\widehat g(r)|^2\le\eta$
+(\lean{DualSpectrum}{dual2_series}{45}, \lean{DualSpectrum}{dual2_tail}{79}).
+
+Fix $f=f_j$. Grouping the vertices according to the last two coordinates
+of the cube gives
+\[
+ D_4f(x)=\E_{h,k} f(x+h)f(x+k)f(x+h+k)\,D_2 g_{h,k}(x),
+ \qquad g_{h,k}=\Delta_k\Delta_h f.
+\]
+At each $(h,k)$ enumerate the retained frequencies of $g_{h,k}$ in
+$w$ positions, filling spare positions with zero frequency and zero
+coefficient. Use the cubic amplitudes above as the coefficients
+$c_i(h,k)$, and denote the frequencies by $r_i(h,k)$. We have
+$|c_i|\le1$ and
+\begin{equation}\label{eq:active-mode}
+ c_i(h,k)\ne0\quad\Longrightarrow\quad
+ \big|\widehat{g_{h,k}}\big(r_i(h,k)\big)\big|\ge\eta .
 \end{equation}
-Indeed $A\cap P$ pulls back to a progression-free subset of $[|P|]$ and $N$ is a record. Our aim is to prove that $\U{f-I}4=o(1)$ and that $f$ admits bounded approximations in $U^4$ whose accuracy grows much faster than their supremum norm. The second assertion is essential for transferring the progression count.
+Taking real parts and averaging, the resulting $w$ expressions
+of the form \eqref{graph} sum to $D_4f$ with error at most $\eta$
+at every point (\lean{Pad}{padded_modes}{52}, \lean{GraphTerms}{dual4_graphs}{25}).
+It remains to impose the two slice conditions on each expression.
 
-We use normalized averages over groups and counting measure on Fourier frequencies, $e(t)=\exp(2\pi it)$, $e_p(x)=e(x/p)$, $\widehat v(r)=\E_x v(x)e_p(-rx)$, $\Delta_h v(x)=v(x)\overline{v(x+h)}$ and $\Delta_{\hh}=\Delta_{h_1}\cdots\Delta_{h_d}$. Thus for $s=2+d$,
-\begin{equation}\label{cube}
- \U{v}s^{2^s}=\E_{\hh\in G^d}\sum_r|\widehat{\Delta_{\hh}v}(r)|^4.
+\subsection{Extracting a set with few differences}
+
+The following counting argument is a quantitative form of the
+Balog--Szemer\'edi--Gowers lemma. All pair counts are ordered.
+
+\begin{lemma}\label{lem:differences}
+Let $E,P$ be finite subsets of an abelian group, $n=|E|>0$ and
+$0<\beta\le1$. Suppose at least $\beta n^2$ pairs $(x,a)\in E^2$
+satisfy $x-a\in P$. There exists $X\subseteq E$ with
+\[
+ |X|\ge\beta n/4,\qquad
+ |X-X|\beta^9 n^3\le 4\,000\,000\,|P|^4 .
+\]
+\end{lemma}
+
+\begin{proof}
+Join $x$ on the left to $a$ on the right when $x-a\in P$.
+Call a pair of left vertices bad if it has fewer than
+$\gamma=\beta^4 n/1000$ common neighbours. Let $u_a$ be the size
+of the neighbourhood of $a$, and $b_a$ the number of bad pairs in
+that neighbourhood. Counting by pairs gives
+$\sum_a b_a\le n^2\gamma$, whereas $\sum_a u_a\ge\beta n^2$.
+
+Some neighbourhood $U$ has size at least $\beta n/2$ and at most
+$|U|^2/16$ bad pairs. Indeed, otherwise for each $a$ either
+$u_a<\beta n/2$ or $b_a>u_a^2/16$ with $u_a\ge\beta n/2$.
+In both cases
+$\beta n u_a\le \beta^2 n^2/2+32 b_a$. Summation contradicts
+$1/2+32\beta^2/1000<1$ (\lean{Neighborhood}{dense_neighborhood}{105}).
+
+Delete from $U$ each vertex with more than $|U|/4$ bad partners in $U$.
+The remaining set $X$ has size at least $3|U|/4$. For each $x,y\in X$
+there are at least $|U|/2$ choices of $z\in U$ for which neither
+$(x,z)$ nor $(y,z)$ is bad (\lean{Popular}{popular_vertices}{12}).
+Thus at least $(|U|/2)\gamma^2$ walks $x,a,z,b,y$ join $x$ to $y$.
+The quadruple
+\[
+ (x-a,\ z-a,\ z-b,\ y-b)\in P^4
+\]
+determines the walk for fixed endpoints and has alternating sum $x-y$.
+Choose one pair of endpoints for each element of $X-X$. The corresponding
+sets of quadruples are disjoint, so
+$|X-X|(|U|/2)\gamma^2\le |P|^4$. Substitution gives the stated bound
+(\lean{Walks}{walk_bound}{56}, \lean{Extraction}{extract_differences}{20}).
+\end{proof}
+
+We recall the sumset estimate used here and below. Write $jV$ for
+the sum of $j$ copies of $V$, with $0V=\{0\}$. If $U,V$ are finite,
+$U$ is nonempty and $|U+V|\le K|U|$, then
+\begin{equation}\label{eq:plunnecke-decomp}
+ |jV-kV|\le K^{j+k}|U|\qquad(j,k\ge0).
 \end{equation}
-We use the usual Gowers norms and their triangle inequality. We use the standard Balog--Szemer\'edi--Gowers theorem in its polynomial form, and the Pl\"unnecke--Ruzsa inequalities. Short proofs of the forms needed here are included.
+For the Pl\"unnecke--Ruzsa argument, choose nonempty $Y\subseteq U$
+minimizing $\kappa=|Y+V|/|Y|$. For any finite $C$ one has
+$|Y+V+C|\le\kappa |Y+C|$. Indeed add the translates $Y+c$ one at
+a time. If the overlap of the new translate with the preceding ones is
+$Z+c$, then $Z+V+c$ is already counted in the enlarged union.
+At most $|Y+V|-|Z+V|\le\kappa(|Y|-|Z|)$ new sums appear.
+Iterate this inequality and use
+$|jV-kV||Y|\le|jV+Y||kV+Y|$, obtained by fixing one representation of
+each difference and adding the same element of $Y$ to its two entries.
+This proves \eqref{eq:plunnecke-decomp}. The case $V=U$ is
+\lean{Sumset}{iterated_bound}{17}. Taking $U=X$ and $V=-X$ gives
+$|X+X||X|\le|X-X|^2$ for nonempty $X$.
 
-\paragraph{Scales.}
-All the asymptotic statements concern arbitrary sequences $p\to\infty$ of primes. A scale $K$ satisfies $K\to\infty$, $K=(\log p)^{o(1)}$. Polynomial size means $\le K^{O(1)}$ and polynomially large density means $\ge K^{-O(1)}$. Constants in exponents are fixed along the sequence. A long progression has nonzero step and length $L\le p$ with $\log L\ge K^{-O(1)}\log p$. We allow reduction modulo $p$.
-Call a nonnegative function $w$ admissible at $K$ if at every scale $S\ge K$ one has
-\begin{equation}\label{adm}
- \E_P w\le S^{o(1)}
- \quad\text{for all progressions of length at least }p^{1/S^{O(1)}},
- \qquad \|w\|_\infty\le(\log p)^{o(1)}.
+\subsection{The Gram estimate on a slice}
+
+Let $F,B:G\to[-1,1]$ and let $E\subseteq G^2$ be any nonempty set
+of $n$ pairs $z=(a,r)$ for which
+\[
+ |c_z|\ge\eta,\qquad c_z=\E_x F(x)V_z(x),\qquad
+ V_z(x)=B(x+a)\ep(-xr).
+\]
+Put $W=\sum_{z\in E}(|c_z|/c_z)V_z$. Aligning the phases before
+Cauchy--Schwarz gives
+\[
+ \eta^2 n^2\le |\E_x F(x)W(x)|^2
+ \le \E_x |W(x)|^2
+ \le \sum_{z,w\in E}\left|\E_x V_z(x)\overline{V_w(x)}\right|.
+\]
+For $w=(b,s)$, changing variables to $x+b$ shows that the last
+modulus is $\big|\widehat{\Delta_{a-b} B}(r-s)\big|$.
+It is at most one. Hence, for
+\[
+ P=\{(d,t)\in G^2:\ |\widehat{\Delta_d B}(t)|\ge\eta^2/2\},
+\]
+at least $\eta^2 n^2/2$ pairs have $z-w\in P$
+(\lean{CorrelationPairs}{correlation_pairs}{166}). Parseval at each fixed
+$d$ bounds the number of admissible $t$ by $4/\eta^4$, so
+$|P|\eta^4\le4p$ (\lean{CorrelationPairs}{shiftSpectrum_card}{145}).
+
+Apply Lemma~\ref{lem:differences} with $\beta=\eta^2/2$. We obtain
+$X\subseteq E$ with
+\begin{equation}\label{eq:structured-slice}
+ |X|\ge\frac{\eta^2 n}{8},\qquad
+ |X-X|\eta^{34}n^3\le 2^{40}p^4,\qquad
+ |X+X||X|\le|X-X|^2 .
 \end{equation}
-The first condition applies separately for every fixed exponent in the length. The notation $X\le S^{o(1)}$ denotes an upper bound by $S^\eta$ eventually for every fixed $\eta>0$. Finite sums and scaling by $K^{o(1)}$ preserve admissibility. All statements using these conventions hold on subsequences. In particular uniformity over choices satisfying uniform hypotheses follows by choosing a violating sequence. In statements with polynomial bounds, failure of every fixed exponent permits diagonal selection of a sequence violating even exponents tending to infinity.
+Indeed $4\,000\,000\cdot 2^9\cdot4^4\le2^{40}$.
+This argument applies to every nonempty subset of the original set
+(\lean{Extraction}{structured_slice}{48}). In particular, fix a mode
+from \eqref{eq:active-mode} and suppress its index. In row $h$ the
+pairs $(k,r(h,k))$ with $c(h,k)\ne0$ satisfy the hypothesis with
+$F=B=\Delta_h f$. The same holds in column $k$ with
+$F=B=\Delta_k f$, since $\Delta_h\Delta_k f=\Delta_k\Delta_h f$
+(\lean{GraphTerms}{graph_slices}{64}).
 
-\paragraph{Localization.}
-Restriction to $x_0+q t$ on an integer interval of length $O(L)$ with $q\ne0$, $L$ long and the interval shorter than $p$, followed by zero extension to a prime $p'\asymp L$ larger than that interval, preserves admissibility at $K$. Indeed, on any modular parameter progression of length $m\ge(p')^{1/S^C}$ one may split into ordinary progressions of length $\gg m^{1/4}$, apart from a negligible fraction. Choose a multiplier $1\le b\le\sqrt m$ making the normalized step modulo $p'$ at most $2/\sqrt m$ in circle distance. Split the $b$ residue chains into blocks of lengths between $m^{1/3}$ and $2m^{1/3}$ (rounding harmless), and cut at wraps and the interval endpoints. Discard pieces shorter than $m^{1/4}$, losing $O(m^{-1/12})$ of the points, harmless even multiplied by any fixed power of the supremum. On pieces inside the interval, the ordinary step is nonzero and has magnitude less than $p$, so their images are progressions in $G$. Outside it the function vanishes. The same splitting with $p'=p$ and a cut at $[N]$ proves admissibility of $1+f$ from \eqref{record}, since $(O(S^C))^{c_i}=S^{o(1)}$ for fixed $C$. We have $\log p'\ge K^{-O(1)}\log p$, so the notions of scale are unchanged. Repeating this argument a bounded number of times is permitted.
+\subsection{Selection in both directions}
 
-\paragraph{Target for the induction.}
-For $s=2,3,4$ we prove the following assertion $\mathcal M_s$. For admissible $w$, $|v|\le w$ and any fixed $A>0$, there is $g$ with
-\begin{equation}\label{model}
- \|g\|_\infty\le K^{o(1)},\qquad \U{v-g}s\le K^{-A}.
+For $d>0$ set $\rho(d)=\eta^2d/16$ and $B(d)=2^{90}/(\eta^{70}d^7)$.
+In any slice of size $n$, including a restricted slice, we can select
+$X$ satisfying
+\begin{equation}\label{eq:slice-cost}
+ |X|\ge \frac{\eta^2}{8}(n-dp/2),\qquad |X+X|\le B(d)p .
 \end{equation}
-The scale $K$ can be very small relative to $\|w\|_\infty$.
+Take $X=\varnothing$ if $n\le dp/2$. Otherwise
+\eqref{eq:structured-slice} bounds $|X+X|$ by
+$2^{83}p^8/(\eta^{70}n^7)$, which suffices
+(\lean{SliceBound}{select_slice}{17}).
 
-\paragraph{Organization of the proof.}
-The two central estimates are Lemma~\ref{level} and Proposition~\ref{reg}. The first controls the total Fourier mass of the large coefficients in \eqref{cube}, including on unusual choices of the shifts. Its proof extracts graphs of frequencies from an assumed excess of mass. By combining the graphs before choosing a progression step, one can bound the mass of their union without multiplying the estimate by the number of graphs. The combinatorial ingredients for this step are in Sections~\ref{sec:recur}--\ref{use}.
+Let $D$ be any subset of the active domain $\{c\ne0\}$ of size at
+least $\delta p^2$. Apply \eqref{eq:slice-cost} with $d=\delta$
+to its rows. Each retained point corresponds to exactly one entry.
+Summing the lower bounds leaves at least
+$\eta^2(|D|-\delta p^2/2)/8\ge\rho(\delta)p^2$ entries
+(\lean{RowSelection}{select_rows}{52}). Now apply the same procedure to
+the remaining columns with $d=\rho(\delta)$. The upper bounds for
+row sumsets survive restriction. The resulting domain $D'$ has at
+least $\rho(\rho(\delta))p^2=4\theta p^2$ entries.
 
-The second estimate makes a list of tests simultaneously close to constants on long progressions. A test at order four, localized using the frequency graphs, becomes an average of expressions controlled by the norm of order three. This decrease of order is what permits induction. Section~\ref{construct} uses the joint estimate to construct the models in \eqref{model}. The last section uses the record inequality twice, first to supply admissible weights and then to show that a test detecting the balanced set cannot exist.
-
-\tableofcontents
-
-\section{Simultaneous recurrence and flattening a family of graphs}
-\label{sec:recur}
-
-Write \(e(t)=\exp(2\pi i t)\), and let \(\|t\|_{\mathbb R/\mathbb Z}\)
-denote distance to the nearest integer. We need a recurrence estimate
-whose exponent grows polynomially in the number of constraints.
-
-\begin{lemma}[An inverse estimate for a polynomial sum]
-\label{lem:recur-weyl}
-Let \(1\le d\le3\), \(P(n)=\theta n^d+\cdots\) be a real polynomial
-of degree at most \(d\), and \(0<\delta\le1\). If
-\(\left|\sum_{n=1}^{M}e(P(n))\right|\ge\delta M\),
-then for some integer \(1\le b\le(2/\delta)^{C_d}\) we have
-\(\|b\theta\|_{\mathbb R/\mathbb Z}\le(2/\delta)^{C_d}M^{-d}\).
-\end{lemma}
-
-\begin{proof}
-For \(d=1\) use the geometric sum formula. Inducting on \(d\), we may
-assume \(M\ge(2/\delta)^{C'_d}\) for a sufficiently large constant
-depending on the preceding inductive estimates. Otherwise take \(b=1\)
-and increase \(C_d\). For \(d\ge2\), expanding the squared modulus gives
+Among $V\subseteq D'$ maximize
 \[
- \delta^2 M^2\le M+2\sum_{h=1}^{M-1}
- \left|\sum_{n=1}^{M-h}e(P(n+h)-P(n))\right|.
+ |V|-\theta p\big(|\pi_1 V|+|\pi_2 V|\big),
 \]
-For at least \(\delta^2 M/8\) shifts the inner modulus and hence also
-the summation length are at least \(\delta^2 M/8\).
-Induction and pigeonholing the denominator give an integer
-\(b_0\le(2/\delta)^{O_d(1)}\) such that, with \(\gamma=b_0d\theta\),
-\[
- \|h\gamma\|_{\mathbb R/\mathbb Z}\le\tau,\qquad
- \tau=(2/\delta)^{O_d(1)}M^{1-d},
-\]
-for at least \(\rho M\) shifts, where \(\rho\ge(\delta/2)^{O_d(1)}\).
-We may take \(\tau\le\rho/100\) and \(\rho M\ge4\).
+where $\pi_i$ are the two coordinate projections. Comparison with $D'$
+gives $|V|\ge |D'|-2\theta p^2\ge\theta p^2$. Deleting a nonempty
+row or column saves at least $\theta p$ in the second term, so by
+maximality every such line has at least $\theta p$ entries.
+Thus both degree bounds hold at once, with the original sumset
+bounds $B(\delta)p$ and $B(\rho(\delta))p$
+(\lean{Prune}{prune}{74}, \lean{Matrix}{matrix_extraction}{64}).
 
-Two hits have positive difference \(q\le2/\rho\), so
-\(\beta=\|q\gamma\|_{\mathbb R/\mathbb Z}\le2\tau\). If \(\beta=0\)
-we are done. Otherwise in each residue class modulo \(q\) containing
-\(J\) indices the fractional parts run with step \(\pm\beta\).
-A real lift meets at most \(J\beta+2\) intervals of radius \(\tau\)
-about integers, with at most \(2\tau/\beta+1\) hits in each.
-Summing gives \(\rho M\le 4\tau M+8q\tau/\beta\), so
-\(\beta\le 32\tau/(\rho^2M)\). Take \(b=qb_0d\).
+\begin{proof}[Proof of Theorem~\ref{thm:decomp}]
+For each mode start with its active domain. While more than $\delta p^2$
+entries remain, extract a set $V$ as above and remove precisely those
+entries. Each step accounts for at least $\theta p^2$ new entries,
+so $v$ slots suffice, allowing empty sets at the end
+(\lean{Greedy}{greedy_pieces}{17}). In each slot multiply $c$ by $\one_V$.
+The uncovered entries contribute at most $\delta$ in absolute value
+at any $x$, since the average has denominator $p^2$ and every
+integrand has modulus at most one (\lean{Mask}{masked_error}{55}).
+Including Fourier truncation, the error is at most
+$\eta+w\delta=\sigma(S)/2$ (\lean{Pieces}{dual4_decomposition}{85}).
+
+It remains to verify the scale. From \eqref{eq:dualbudgets} we have
+$S^{-151}\le\sigma(S)\le1$ and $b(J)\le S^{298}$
+(\lean{Budgets}{fineTol_lower}{19}, \lean{Budgets}{budget_upper}{40}).
+Thus $\eta\ge S^{-152}$, $w\le S^{304}+1\le S^{322}$ and
+$\delta\ge S^{-474}$. Consequently
+\[
+ \rho(\delta)\ge S^{-779},\qquad
+ \theta=\eta^4\delta/1024\ge S^{-1084}\ge S^{-1100}.
+\]
+For either value of $d$ used in \eqref{eq:slice-cost},
+$B(d)\le S^{13+70\cdot152+7\cdot779}\le S^{17000}$, since
+$2^{90}\le S^{13}$. These are the required graph test bounds
+(\lean{PieceCosts}{piece_costs}{73}). Finally $v\le S^{1085}$, so
+$|I_S|\le S^{1407}$ and $b(J)|I_S|\le S^{1705}\le S^{2000}$
+(\lean{TermCount}{term_list_bound}{70}). In particular the error allowed
+by Theorem~\ref{thm:graph} also satisfies
+$|I_S|S^{-2000}\le\sigma(S)/2$ (\lean{TermCount}{term_error_bound}{79}).
 \end{proof}
 
-\begin{lemma}[Simultaneous recurrence]
-\label{lem:simultaneous-recurrence}
-For \(R\ge1\), \(0<\varepsilon\le1/2\), \(1\le d\le3\), and
-\(\alpha_1,\ldots,\alpha_R\in\mathbb R\), there is an integer
-\[
- 1\le n\le (1000R/\varepsilon)^{C R^2},
- \qquad
- \max_{1\le i\le R}\|n^d\alpha_i\|_{\mathbb R/\mathbb Z}
- \le\varepsilon .
-\]
-Here and below \(C\) may increase by an absolute factor.
-\end{lemma}
+\section{Completing the partial frequency graphs}\label{sec:completion}
 
-\begin{proof}
-Set \(H=1000R/\varepsilon\). We reduce the dimension of a rational
-subspace \(V\subseteq\mathbb R^R\) containing a vector \(\alpha\).
-Write \(r=\dim V\), \(\Lambda=V\cap\mathbb Z^R\), and let \(D_0\)
-be the Euclidean covolume of \(\Lambda\) in \(V\). We maintain
-\(D_0\le H^{5(R-r)}\), starting with \(V=\mathbb R^R\) and
-\(\alpha=(\alpha_1,\ldots,\alpha_R)\).
-At a stage with positive dimension and integer budget \(M\), suppose no
-\(1\le n\le M\) satisfies
+For a function $g:G\to G$ write
 \[
- \operatorname{dist}(n^d\alpha,\Lambda)\le\varepsilon/(4R).
- \tag{R1}
+ \Gamma_g=\{(x,g(x)):x\in G\},\qquad Q(g)=2\Gamma_g-2\Gamma_g,
+ \qquad Q_x(g)=\{y:(x,y)\in Q(g)\}.
 \]
-We pass to dimension \(r-1\) with budget
-\(\lfloor M/H^{C_1R}\rfloor\) and additional error at most
-\(\varepsilon/(4R)\), for a fixed sufficiently large \(C_1\).
+We call $g$ an \emph{$m$-controlled line} if $|Q(g)|\le mp$.
+A partial graph is a subset of $G^2$ on which the first projection
+is injective.
 
-In orthonormal coordinates on \(V\) take the probability density \(w\)
-uniform on the cube \([-s,s]^r\), where
-\[
- m=2\lceil100R\log H\rceil,\qquad s=\varepsilon/(4Rm\sqrt R).
-\]
-Periodize its \(m\)-fold convolution over \(\Lambda\), multiplying by
-\(D_0\) to give mean one on \(V/\Lambda\).
-This function is supported within distance \(\varepsilon/(4R)\)
-of the lattice. With normalized Haar measure its Fourier coefficients at
-\(\xi\in\Lambda^*=\{\xi\in V:\langle\xi,\Lambda\rangle\subseteq\mathbb Z\}\)
-are nonnegative and equal to
-\[
- \widehat w(\xi)^m,\qquad
- \widehat w(\xi)=\prod_{j=1}^r
- \frac{\sin(2\pi s\xi_j)}{2\pi s\xi_j},
-\]
-where the factor at zero is one. Nonzero lattice vectors have Euclidean
-length at least one, so the translates of the original cube are disjoint.
-Parseval for its normalized periodization gives
-\[
- \sum_{\xi\in\Lambda^*}|\widehat w(\xi)|^2
-   =D_0(2s)^{-r}\le H^{9R}.
-\]
-Indeed \(m\le H^2\), \((2s)^{-1}\le H^4\), and \(\sqrt R/s\le H^5\).
-For \(|\xi|>H^5\) some coordinate has absolute value greater than
-\(1/s\), giving \(|\widehat w(\xi)|\le 1/2\).
-Consequently the Fourier series is absolutely convergent and the total
-mass beyond \(H^5\) is at most \(2^{2-m}H^{9R}<1/2\).
-
-Since (R1) fails throughout the budget, the periodized convolution
-vanishes at all \(n^d\alpha\) under consideration. Averaging the Fourier
-series with constant term one gives \(0<|\xi|\le H^5\) in \(\Lambda^*\)
-with
-\[
- \left|M^{-1}\sum_{n=1}^M e(n^d\langle \xi,\alpha\rangle)\right|
- \ge H^{-10R}.
-\]
-Lemma~\ref{lem:recur-weyl} gives integers \(1\le b\le H^{C_2R}\)
-and \(a\) satisfying
-\[
- |b\langle\xi,\alpha\rangle-a|\le H^{C_2R} M^{-d}.
-\]
-
-Write \(\xi=g\xi_0\), where \(g\) is a positive integer and
-\(\langle\xi_0,\Lambda\rangle=\mathbb Z\).
-Put \(V'=V\cap\xi_0^\perp\), \(\Lambda'=\Lambda\cap V'\).
-The new covolume is \(D'_0=D_0|\xi_0|\). Indeed, a lattice basis
-of \(\Lambda'\) extends to a basis of \(\Lambda\) by adjoining a vector
-of pairing one with \(\xi_0\), whose height above \(V'\) is \(1/|\xi_0|\).
-The covolume of a lattice spanned by independent integer vectors is
-at least one by the Gram determinant, with the same convention in
-dimension zero. Thus
-\[
- 1\le D'_0\le H^{5(R-r+1)},\qquad
- g\le D_0|\xi|,\qquad |\xi_0|^{-1}\le D_0.
-\]
-Let \(Q=bg\) and choose \(\lambda\in\Lambda\) with
-\(\langle\xi_0,\lambda\rangle=Q^{d-1}a\).
-If \(\alpha'\) is the orthogonal projection of \(Q^d\alpha-\lambda\)
-onto \(V'\), then
-\[
- |Q^d\alpha-\lambda-\alpha'|
- \le |\xi_0|^{-1}Q^{d-1} H^{C_2R} M^{-d}
- \le H^{C_3R} M^{-d}.
-\]
-For \(1\le t\le\lfloor M/H^{C_1R}\rfloor\), taking \(C_1\) large
-enough ensures \(Qt\le M\) and
-\[
- \operatorname{dist}((Qt)^d\alpha,\Lambda)
- \le\operatorname{dist}(t^d\alpha',\Lambda')+\varepsilon/(4R).
-\]
-This proves the dimension reduction.
-
-An initial budget \(\lceil (2H^{C_1R})^R\rceil\) leaves a positive
-integer budget after at most \(R\) reductions. The process stops with
-(R1) attained or with dimension zero, where \(t=1\) suffices.
-The total Euclidean error is at most \((R+1)\varepsilon/(4R)\),
-which implies the coordinate bounds. Increasing \(C\) absorbs rounding.
-\end{proof}
-
-\begin{lemma}[Flattening a family of graphs]
-\label{lem:graph-flattening}
-Let \(G=\mathbb Z/p\mathbb Z\) with \(p\) prime, and \(D,L\ge2\).
-Let \(A_1,\ldots,A_J\subset G^2\), \(J\le D\), each be the graph of
-a function on a subset of \(G\). Suppose
-\[
- |A_j|\ge p/D,\qquad |A_j+A_j|\le D|A_j| .
-\]
-There is an absolute constant \(C\) such that, if \(p\ge(DL)^{D^C}\),
-one can choose a positive integer \(q\le(DL)^{D^C/2}<p\)
-for which, simultaneously for \(1\le j\le J\),
-\[
-  (qt,y)\in A_j-A_j,\quad t\in\mathbb Z,\quad |t|\le2L
-  \quad\Longrightarrow\quad
-  \|qy/p\|_{\mathbb R/\mathbb Z}\le1/L .
-\]
-\end{lemma}
-
-\begin{proof}
-The empty family permits \(q=1\). Otherwise enlarge \(L\) to its ceiling,
-absorbing the change into the constant, and put
-\[
- B=\left\lceil(10000JL^2)^{C_4J^2}\right\rceil,\qquad
- \eta=(20BL)^{-3},\qquad
- M=\left\lceil2BL\lceil\eta^{-1}\rceil^{J D^{13}}\right\rceil ,
-\]
-where \(C_4\) is at least the constant from
-Lemma~\ref{lem:simultaneous-recurrence}.
-For a subset of an abelian group, \(mA\) denotes its \(m\)-fold sumset.
-Let
-\[
- W_j=2A_j-2A_j,\qquad
- V_j=\{y:(0,y)\in6A_j-6A_j\}.
-\]
-The translates of \(\{0\}\times V_j\) by the elements of \(A_j\)
-are disjoint because these elements have distinct first coordinates.
-The Pl\"unnecke--Ruzsa sumset inequality
-\(|mA_j-nA_j|\le D^{m+n}|A_j|\) therefore gives
-\[
- |V_j||A_j|\le|7A_j-6A_j|\le D^{13}|A_j|.
- \tag{R2}
-\]
-
-First find a common progression in the first-coordinate projections
-of the \(W_j\). Write \(S_j\) for the domain of \(A_j\),
-\(\delta_j=|S_j|/p\) and
-\(\widehat{1_{S_j}}(\xi)=p^{-1}\sum_{x\in S_j}e(-\xi x/p)\).
-The set
-\[
- T_j=\{\xi:|\widehat{1_{S_j}}(\xi)|\ge\delta_j^{3/2}/2\}
-\]
-has size at most \(4\delta_j^{-2}\) by Parseval. If
-\(\|\xi x/p\|_{\mathbb R/\mathbb Z}\le1/8\) for all \(\xi\in T_j\),
-then \(x\in2S_j-2S_j\). Indeed, the real part of
-\(\sum_\xi|\widehat{1_{S_j}}(\xi)|^4 e(\xi x/p)\) is at least
-\(\delta_j^4-\delta_j^4/4>0\), using the zero frequency, nonnegativity
-on \(T_j\), and Parseval on the complement. This sum is the normalized
-representation count for \(2S_j-2S_j\).
-
-The simultaneous pigeonhole principle gives
-\[
- 1\le q_0\le(8M)^{4JD^2},\qquad
- \|q_0\xi/p\|_{\mathbb R/\mathbb Z}\le1/(8M)
- \quad\bigl(\xi\in\textstyle\bigcup_j T_j\bigr).
-\]
-Here the principle for \(r\)
-coordinates and integer precision parameter \(U\) follows by dividing
-the unit cube into \(U^r\) equal boxes and comparing two of the
-\(U^r+1\) multiples numbered \(0,\ldots,U^r\).
-Choose lifts
-\[
- (q_0t,\psi_j(t))\in W_j\quad (|t|\le M)
-\]
-with \(\psi_j(0)=0\) and \(\psi_j(-t)=-\psi_j(t)\).
-For \(|s|,|t|,|s+t|\le M\) we have
-\(\psi_j(s+t)-\psi_j(s)-\psi_j(t)\in V_j\).
-
-Apply the same pigeonhole principle to the numbers \(q_0v/p\) for
-\(v\in\bigcup_j V_j\). By (R2) we obtain
-\(1\le m_0\le\lceil\eta^{-1}\rceil^{JD^{13}}\) with
-\(\|m_0 q_0v/p\|_{\mathbb R/\mathbb Z}\le\eta\) for all such \(v\).
-Set \(q_1=m_0q_0\) and use the new lifts
-\(\phi_j(t)=\psi_j(m_0t)\) for \(|t|\le2BL\).
-The additive defects of these lifts still belong to \(V_j\).
-Adding one step at a time gives
-\[
- \left\|q_1(\phi_j(t)-t\phi_j(1))/p\right\|_{\mathbb R/\mathbb Z}
- \le |t|\eta\qquad (|t|\le2BL).
- \tag{R3}
-\]
-Using the lifts after dilation by \(m_0\) keeps the error in (R3)
-independent of \(m_0\).
-
-By Lemma~\ref{lem:simultaneous-recurrence} with degree two, choose
-\(1\le n\le B\) with
-\[
- \left\|n^2 q_1\phi_j(1)/p\right\|_{\mathbb R/\mathbb Z}
- \le1/(10L^2)\quad(1\le j\le J).
-\]
-Set \(q=nq_1\). If \((qt,y)\in A_j-A_j\) and \(|t|\le2L\), then
-\(y-\phi_j(nt)\in V_j\) by subtraction of the lifts. By (R3),
-\[
- \|qy/p\|_{\mathbb R/\mathbb Z}
- \le n\eta+n|nt|\eta+|t|/(10L^2)
- \le (B+2B^2L)\eta+1/(5L)\le1/L.
-\]
-Finally \(q\le B\lceil\eta^{-1}\rceil^{JD^{13}}(8M)^{4JD^2}\).
-The logarithm of this bound is at most \(D^{C_5}\log(DL)\) for
-an absolute \(C_5\), directly from the definitions.
-Choosing the constant in the hypothesis larger than \(C_5+1\)
-ensures \(q<p\) with the claimed margin.
-\end{proof}
-\section{Completion of a partial graph}
-\label{sec:graph-completion}
-
-Write $G=\mathbb Z/p\mathbb Z$ and let $\pi:G^2\to G$ denote the
-first projection. For a function $v$ defined on a subset of $G$, put
-$\Gamma(v)=\{(x,v(x)):x\in\operatorname{dom}(v)\}$.
-For a set $A$, $rA$ denotes an $r$-fold sumset, with $0A=\{0\}$.
-
-\begin{lemma}[Extension of one graph]
-\label{lem:one-graph-extension}
-Suppose $D\ge 2$ and $A$ is the graph of a function on a subset of
-$G$, with $|A|\ge p/D$ and $|2A-2A|\le Dp$. The function extends to
-a function on $G$ whose graph $B$ satisfies
-\[
- |rB-sB|\le D^{O_{r,s}(1)}p
- \qquad(r,s\ge 0,\ r+s\ge 1).
-\]
-For every $d\in G$, at most $D^{O_{r,s}(1)}$ elements of $rB-sB$
-have first coordinate $d$. These bounds hold also for subsets of $B$.
-\end{lemma}
-
-\begin{proof}
-Choose a nonempty $X\subseteq A$ minimizing $K=|X+A|/|X|$.
-Then $K\le |2A|/|A|\le D^2$. For any finite $C$ one has
-$|X+A+C|\le K|X+C|$. Indeed, adjoin the elements $c$ of $C$
-one at a time. If $C'$ consists of the earlier elements, let
-$Y=\{x\in X:x+c\in X+C'\}$. The new contribution to $X+C$ is
-$|X|-|Y|$, and that to $X+A+C$ is at most
-$|X+A|-|Y+A|\le K(|X|-|Y|)$, with the same bound when $Y$ is empty.
-Consequently $|X+mA|\le K^m|X|$. Fixing one representation
-$z=u_z-v_z$ for each $z\in mA-nA$, the map
-$(z,x)\mapsto(u_z+x,v_z+x)$ is injective on $(mA-nA)\times X$.
-It follows that
-\[
- |mA-nA|\le K^{m+n}|X|\le D^{2(m+n)}p.
-\]
-Take a maximal collection of disjoint translates $t+\pi(A)$,
-$t\in T$. Then $|T|\le D$ and $G=T+\pi(A)-\pi(A)$.
-Choose $a_0\in A$ and put $W=(T\times\{0\})\cup\{a_0\}$.
-The set $W+(A-A)$ projects onto $G$ and contains $A$. Select one
-point above each first coordinate, retaining every point of $A$.
-The resulting graph $B$ satisfies the first estimate by the preceding
-sumset bound, since $|W|\le D+1$. If $V$ is a fiber of $rB-sB$,
-then $|V+B|=|V|p$ by injectivity of the first projection on $B$.
-Applying the first estimate to $(r+1)B-sB$ proves the fiber bound.
-\end{proof}
-
-\begin{lemma}[Representatives for signed sums]
-\label{lem:graph-representatives}
-Let $M\ge 2$, $0<\delta\le 1$, and let $s$ be fixed. Suppose
-$(F_i)_{i\in I}$ is a finite family of functions $G\to G$, each
-a sum of at most $s$ terms of the form $\pm v$, where $v:G\to G$
-satisfies $|2\Gamma(v)-2\Gamma(v)|\le Mp$. Let $U_i\subseteq G$
-satisfy $|U_i|\ge\delta p$, and suppose that for each $x\in G$
-\[
- \big|\{F_i(x):i\in I,\ x\in U_i\}\big|\le M.
-\]
-There are at most $4M/\delta^2$ representatives $R_j$ chosen from
-the $F_i$ such that each $i$ has an index $j(i)$ with
-\[
- \big|\{F_i(x)-R_{j(i)}(x):x\in G\}\big|
- \le (M/\delta)^{O_s(1)}.
-\]
-Each representative satisfies
-$|2\Gamma(R_j)-2\Gamma(R_j)|\le M^{O_s(1)}p$.
-\end{lemma}
-
-\begin{proof}
-For any sum $V$ of at most $2s$ such signed terms, each fiber of
-$r\Gamma(V)-t\Gamma(V)$ has size $M^{O_{r,t,s}(1)}$ for fixed
-$r+t\ge1$. In fact, for a given first coordinate the second
-coordinate is a signed sum of second coordinates from fibers at
-that same first coordinate for the individual functions. Apply
-Lemma~\ref{lem:one-graph-extension} to each full graph.
-In particular, $|2\Gamma(V)|\le M^{O_s(1)}p$, and the asserted
-bound for the representatives follows as well.
-
-Put $\theta=\delta^2/(2M)$. Select a maximal subfamily for which
-each distinct pair agrees on fewer than $\theta p$ points of the
-intersection of its two specified domains. If there are $m$ selected
-indices, let $n(x,y)$ count selected $i$ with $x\in U_i$ and
-$F_i(x)=y$. The support of $n$ has size at most $Mp$. Hence
-\[
- \frac{m^2\delta^2p}{M}\le\sum_{x,y} n(x,y)^2
- \le mp+m(m-1)\theta p,
-\]
-giving the claimed size bound. By maximality, for each $i$ there
-is a selected $R_j$ such that $V=F_i-R_j$ vanishes on at least
-$\theta p$ points. For each distinct value of $V$ choose one graph
-point of that height and translate by it the graph points of height
-zero. These translates are disjoint subsets of $2\Gamma(V)$.
-Thus $|\operatorname{im} V|\theta p\le |2\Gamma(V)|$, as required.
-\end{proof}
-
-\begin{lemma}[Completion in two coordinates]
-\label{lem:partial-graph-completion}
-Let $D\ge2$ and $0<\varepsilon<1/2$. Suppose
-$\lambda:\Omega\to G$ is a function on $\Omega\subseteq G^2$ with
-$|\Omega|\ge p^2/D$. Each nonempty row graph
-$\{(k,\lambda(h,k)):(h,k)\in\Omega\}$ and each nonempty column
-graph $\{(h,\lambda(h,k)):(h,k)\in\Omega\}$ is assumed to satisfy
-\[
- |A|\ge p/D,\qquad |2A-2A|\le Dp.
-\]
-There are $\Omega'\subseteq G^2$ and $\lambda':\Omega'\to G$ with
-$|\Omega'|\ge(1-\varepsilon)p^2$ such that every nonempty row and
-column graph $A'$ of $\lambda'$ satisfies
-\[
- |A'|\ge p/2,\qquad |2A'-2A'|\le (D/\varepsilon)^C p.
-\]
-Moreover,
-\[
- |\{(h,k)\in\Omega\cap\Omega':\lambda(h,k)=\lambda'(h,k)\}|
- \ge p^2/(8D^2)
-\]
-for an absolute exponent $C$ in the graph bound.
-\end{lemma}
-
-\begin{proof}
-We describe a single operation that will be applied in both
-orientations. Denote the current function by $v$ and its row
-domains by $A_a\subseteq G$. Let $H$ be a set of row indices.
-Assume that each row in $H$ admits an extension $v_a:G\to G$
-with $|2\Gamma(v_a)-2\Gamma(v_a)|\le Mp$. Assume also that at
-each $k$ the current column graph $B_k$ satisfies
-\[
- |2B_k-2B_k|\le Mp,\qquad
- \max_d |(B_k-B_k)\cap\pi^{-1}(d)|\le M .
-\]
-An empty column satisfies these conditions. No lower bound on
-the size of the columns is needed for this operation.
-
-Fix shifts $t_0=0,t_1,\ldots,t_m$ in $G$ and a threshold
-$0<\gamma\le 1$. For each of the at most $(m+1)^2$ possible
-differences $d=t_i-t_j$, consider the functions
-\[
- F_{a,b}(k)=v_a(k)-v_b(k),\qquad
- a,b\in H,\quad a-b=d,\quad |A_a\cap A_b|\ge\gamma p .
-\]
-Use the specified domain $A_a\cap A_b$ for each. The column fiber
-hypothesis gives the multiplicity bound in
-Lemma~\ref{lem:graph-representatives}. Assign to every such pair
-a representative $R_{a,b}$ from the resulting list for $d$.
-Use $R_{a,a}=0$ for diagonal pairs. Apart from this extra zero,
-there are at most $4(m+1)^2 M/\gamma^2$ representatives in all.
-
-Discard a row index $h$ if any pair of indices $h+t_i,h+t_j$
-in $H$ has overlap smaller than $\gamma p$. For every remaining
-$h$ with some $h+t_j\in H$, choose the least such $j$ and set
-$b=h+t_j$. For each $k$ for which some $a=h+t_i\in H$ has
-$k\in A_a$, use the least such $i$ and define
-\[
- w(h,k)=v(a,k)-R_{a,b}(k).
-\]
-Leave all other entries undefined. We may restrict the output to
-any prescribed set of columns. If $h\in H$ was retained, then on
-the retained columns every original entry in row $h$ is unchanged,
-since $i=j=0$ there.
-
-For each fixed $h$ the difference $w(h,k)-v_b(k)$ takes at most
-$(m+1)(M/\gamma)^{O(1)}$ values, by the representative lemma.
-The row graph therefore lies in this many vertical translates of
-$\Gamma(v_b)$. At fixed $k$ the column graph lies in the union
-of translates $B_k+(-t_i,-R_{a,b}(k))$, with at most
-$(m+1)(1+4(m+1)^2M/\gamma^2)$ possible translating vectors.
-A subset of the union of $L$ translates of a graph $B$ has its
-two-fold sum minus its two-fold sum contained in at most $L^4$
-translates of $2B-2B$. Its difference set has each fiber bounded
-by $L^2$ times the maximum fiber size of $B-B$. Consequently both
-the row and column graphs of $w$ satisfy the displayed sumset and
-difference-fiber bounds for the operation with
-\[
- M'=\big((m+1)M/\gamma\big)^{O(1)} .
-\]
-For the rows we have used the fiber estimate of
-Lemma~\ref{lem:one-graph-extension}. These estimates are preserved
-by deleting entries.
-
-We now choose the parameters. Put
-\[
- \tau=\frac{\varepsilon}{10^5D^2},\qquad
- m=\lceil 16D^2/\tau\rceil,\qquad
- \eta=\frac{\tau}{10(m+1)^2},\qquad
- \gamma=\frac{\eta}{8D}.
-\]
-Initially use the row domains $A_h$ of $\lambda$. Choose $H$ to
-be the neighbors of a uniformly random column. Then
-$\mathbb E|H|\ge p/D$, so the event $|H|\ge p/(2D)$ has
-probability at least $1/(2D)$. The expected number of ordered
-pairs in $H^2$ with $|A_a\cap A_b|<\gamma p$ is at most
-$\gamma p^2$, since each such pair is selected with probability
-less than $\gamma$. By Markov's inequality we can fix $H$ with
-$|H|\ge p/(2D)$ and at most $\eta p^2$ such pairs.
-Let $K$ consist of the columns with at least $p/(4D^2)$ neighbors
-in $H$. There are at least $p^2/(2D^2)$ entries in the rows of
-$H$, by the lower bound on nonempty row sizes. Hence
-\[
- |\Omega\cap(H\times K)|\ge p^2/(4D^2),\qquad
- |K|\ge p/(4D^2).
-\]
-
-In the first operation use these $H,\gamma,m$, restrict the
-output to $K$, and take $t_1,\ldots,t_m$ independently uniform.
-The initial bounds required for the operation hold with
-$M=D^{O(1)}$ by Lemma~\ref{lem:one-graph-extension}.
-For $i\ne j$ and uniform $h$ independent of the shifts, the
-pair $(h+t_i,h+t_j)$ is uniform on $G^2$, including when one
-index is zero. Diagonal pairs in $H$ have sufficient overlap.
-Thus the expected fraction of discarded rows is at most
-$(m+1)^2\eta=\tau/10$. For fixed $h$ and $k\in K$, the
-probability that none of the random shifts hits a neighbor of
-$k$ in $H$ is at most
-$(1-1/(4D^2))^m\le \exp(-4/\tau)<\tau/10$.
-Fix shifts for which the sum of the discarded row fraction and
-the uncovered fraction of $G\times K$ before discarding is at
-most $\tau$. The output $w$ misses at most $\tau p|K|$ entries
-of $G\times K$ and retains at least
-$(1/(4D^2)-\tau)p^2$ entries of the original function.
-
-Let $K_1\subseteq K$ consist of the columns missing at most $p/4$
-entries of $w$. Then $|K\setminus K_1|\le4\tau|K|$ and
-$|K_1|\ge p/(8D^2)$. Discard the other columns. Among the rows,
-at most $4\tau p$ have fewer than $|K_1|/2$ defined entries
-in $K_1$, by the bound on total holes. Call the other rows good.
-
-Apply the operation again with coordinates interchanged, now taking
-$H=K_1$ in the interchanged coordinates, threshold $1/2$, and
-$m'=\lceil 32D^2/\tau\rceil$ random shifts in addition to zero.
-Every two columns in $K_1$ share at least $p/2$ defined rows,
-so no index is discarded for insufficient overlap. Their graphs
-extend by Lemma~\ref{lem:one-graph-extension}, and the other
-hypotheses of the operation follow from the first operation.
-All parameters in the graph bounds are $(D/\varepsilon)^{O(1)}$.
-Each good row has at least $p/(16D^2)$ defined entries, so the
-probability of failing to cover a prescribed cell of that row
-is at most $\exp(-2/\tau)<\tau$. Fix shifts leaving at most
-$5\tau p^2$ holes in $G^2$, counting every cell of a row that
-is not good as a possible hole. All entries of $w$ in $K_1$
-are preserved. In particular at least $(1/(4D^2)-5\tau)p^2$
-original entries remain.
-
-Finally delete, simultaneously, every row and every column having
-more than $p/4$ holes. There are at most $20\tau p$ deleted
-indices of each kind. Each surviving row and column has at least
-$3p/4-20\tau p\ge p/2$ entries, and at most $45\tau p^2$
-cells are missing altogether. The number of retained original
-entries is at least $(1/(4D^2)-45\tau)p^2\ge p^2/(8D^2)$.
-The graph bounds survive the deletion, proving all assertions.
-\end{proof}
-\begin{lemma}[Polynomial Balog--Szemer\'edi--Gowers estimate]\label{bsg}
-If $E$ is a set of size at most $p$ in an abelian group, with at least $\delta p^3$ additive quadruples, it contains $X$ of size $\ge (\delta/10)^{O(1)}p$ with $|X+X|\le (10/\delta)^{O(1)}|X|$.
-\end{lemma}
-\begin{proof}
-Put $\beta=\delta/2$. Let $S$ be the sums with at least $\beta p$ representations by ordered pairs in $E^2$. Then $|S|\le p/\beta$. The bipartite graph on two copies of $E$ joining pairs with sum in $S$ has at least $\beta p^2$ edges, since unpopular sums account for at most $\beta p^3$ quadruples and each popular sum has multiplicity at most $p$. Call a pair of left vertices bad if they have fewer than $\gamma p$ common neighbors, with $\gamma=\beta^4/1000$.
-
-Choose a random right vertex. Its neighborhood has size at least $\beta p/2$ with probability at least $\beta/2$. The expected number of ordered bad pairs in it is at most $\gamma p^2$ by summing common-neighbor counts and dividing by $|E|$.
-Thus there is a neighborhood $U$ of size $\ge\beta p/2$ with at most $4\gamma p^2/\beta\le |U|^2/16$ ordered bad pairs.
-Keep the vertices $X$ in $U$ having at most $|U|/4$ bad partners in $U$. Then $|X|\ge 3|U|/4$.
-For any $x,x'\in X$ there are at least $|U|/2$ choices of $z\in U$ good with both. Hence at least $(|U|/2)(\gamma p)^2$ walks $x,a,z,b,x'$ give representations
-\[
-  x-x'=(x+a)-(z+a)+(z+b)-(x'+b)
-\]
-by four ordered elements of $S$. For fixed endpoints the four sums determine the walk. Choosing one pair of endpoints per difference bounds $|X-X|$ by $|S|^4/((|U|/2)(\gamma p)^2)$. Finally if $|X-X|\le H|X|$, minimize $|Y-X|/|Y|$ over nonempty $Y\subseteq X$. The argument of Lemma~\ref{lem:one-graph-extension} gives $|Y-2X|\le H^2|Y|$, so $|2X|\le H^2|X|$.
-\end{proof}
-
-\section{Simultaneous control of mixed differences}\label{sec:boxes}
-
-Write $\|\cdot\|$ for distance to zero in $\mathbb R/\mathbb Z$.
-For a function of two variables let $\partial_s^{(1)}$ and
-$\partial_s^{(2)}$ denote additive forward differences with step $s$ in
-the first and second coordinate. A difference of a partial function is
-defined only when all its arguments are in the domain.
-
-\begin{lemma}\label{lem:boxes}
-Let $D,L\geq2$, $D^{-1}\leq\zeta\leq1$, and $G=\mathbb Z/p\mathbb Z$
-with $p$ prime. Consider at most $D$ partial maps
-$\lambda:G^2\longrightarrow G$, each with at most $\varepsilon p^2$ holes.
-For each map, suppose every nonempty row or column has at least $p/2$
-defined entries and its graph $A\subseteq G^2$ satisfies $|A+A|\leq D|A|$.
-There are absolute constants $C,C_0$ such that if $p\geq(DL)^{D^C}$
-there is a single $q\in G\setminus\{0\}$ with the following property.
-For every map and each pair of integers $|t|,|u|\leq2L$,
-\begin{equation}\label{eq:boxes-conclusion}
- \left\|\frac{q}{p}\,
-       \partial^{(1)}_{qt}\partial^{(2)}_{qu}\lambda(h,k)\right\|
-       \leq L^{-1}
-\end{equation}
-except on a set of $(h,k)$ of probability at most
-$C_0(\varepsilon+\zeta)$. Undefined rectangles count as exceptions.
-The exceptional set may depend on the map and on $(t,u)$.
-\end{lemma}
-
-\begin{proof}
-Assume $\varepsilon+\zeta$ is smaller than a sufficiently small absolute
-constant, increasing $C_0$ in the complementary case. In the proof
-$D^{O(1)}$ always has an absolute exponent independent of $L$.
-
-\paragraph{Defects of four rows.}
-Fix one map. Call a row good if it has at most $p/16$ holes.
-At most $16\varepsilon p$ rows fail this test. For a quadruple
-$\mathbf h=(h_1,h_2,h_3,h_4)$ of good rows with $h_1+h_2=h_3+h_4$ put
-\[
- d_{\mathbf h}(k)=\lambda(h_1,k)+\lambda(h_2,k)
-                  -\lambda(h_3,k)-\lambda(h_4,k)
-\]
-on the common domain of those rows, of size at least $3p/4$.
-For a nonempty row or column graph $A$ and fixed nonnegative
-integers $a,b$, every vertical fibre of $aA-bA$ has size at most
-$D^{a+b+1}$. Indeed adding $A$ to such a fibre gives a set of cardinality
-equal to the product of the two cardinalities, contained in
-$(a+1)A-bA$, so the bound follows from Pl\"unnecke--Ruzsa.
-In particular at each $k$ the set $E(k)$ of defined values
-$d_{\mathbf h}(k)$ over all quadruples has size at most $D^5$.
-Use the fibre at zero of $2A-2A$ for the column at $k$, with $E(k)$
-empty when the column is empty.
-
-Extend each good row to a full graph by Lemma~\ref{lem:one-graph-extension},
-using $|2A-2A|\leq D^4p$. Write $F_{\mathbf h}$ for the corresponding
-signed sum of the four extended rows. Each $F_{\mathbf h}$ has graph
-doubling at most $D^{O(1)}$, since the fibre at $s$ of its doubled graph
-lies in the signed sum of the four fibres at $s$ of the doubled extended
-row graphs.
-
-\paragraph{Templates and offsets.}
-Apply Lemma~\ref{lem:graph-representatives} with the common row domains
-above and the bound on $E(k)$. This gives $D^{O(1)}$ full template functions
-$\phi_j$ among the $F_{\mathbf h}$. For each $\mathbf h$ there is an
-index $j=j(\mathbf h)$ and a set $C_{\mathbf h}\subseteq G$ with
-$|C_{\mathbf h}|\leq B=D^{O(1)}$ such that
-\[
-               d_{\mathbf h}(k)-\phi_j(k)\in C_{\mathbf h}
-\]
-throughout the original common domain. Define
-\[
- P_j=\{a\in G:\ \mathbb P_k(a+\phi_j(k)\in E(k))\geq\zeta/B\}.
-\]
-Double counting gives $|P_j|\leq D^5B/\zeta\leq D^{O(1)}$.
-For each fixed quadruple, among arguments where the defect is defined,
-the failure of $d_{\mathbf h}(k)-\phi_j(k)\in P_j$ occurs on at most
-$\zeta p$ arguments. Indeed each discarded offset in $C_{\mathbf h}$
-accounts for fewer than $\zeta p/B$ arguments.
-
-\paragraph{One common preliminary step.}
-Perform this construction also with rows and columns interchanged and
-for all the given maps. The total number of templates and retained offsets
-is $D^{O(1)}$. Let $M\geq 2L$ be an integer to be chosen later and put
-$\delta=(1000 M^4)^{-1}$. Lemma~\ref{lem:graph-flattening} with length
-parameter $\delta^{-1}$ supplies one nonzero $q_0\in G$ such that, for
-every retained offset $a$ and every template $\phi$,
-\begin{equation}\label{eq:box-templates}
- \|q_0a/p\|\leq\delta,\qquad
- \|q_0(\phi(k+q_0u)-\phi(k))/p\|\leq\delta
- \quad (|u|\leq M).
-\end{equation}
-For an offset include the graph of the map taking the value $a$
-at zero and zero elsewhere. Its doubling is at most three, and the step
-$u=1$ detects $a$. The size requirement here is
-$p\geq(DM)^{D^{O(1)}}$.
-
-Write $s(h,k)=q_0\lambda(h,k)/p$ in $\mathbb R/\mathbb Z$ and put
-$W_{t,u}=\partial^{(1)}_{q_0t}\partial^{(2)}_{q_0u}s$.
-For fixed $|t|,|u|\leq M$ use the quadruple
-$(h+q_0t,h',h,h'+q_0t)$. If its rows are good, subtract the two
-defect formulae at $k+q_0u$ and $k$. By \eqref{eq:box-templates}
-this yields
-\[
-                 \|W_{t,u}(h,k)-W_{t,u}(h',k)\|\leq3\delta
-\]
-whenever all entries exist and both offsets were retained. In the
-average over independent $h,h',k$, the probability of failure is at most
-$64\varepsilon+8\varepsilon+2\zeta$. The first term bounds bad rows,
-the second counts holes directly in the eight marginally uniform entries,
-and the third uses the estimate for each fixed quadruple. The column
-argument compares $W_{t,u}(h',k)$ and $W_{t,u}(h',k')$ with the same
-bound. Thus two independent values of $W_{t,u}$ differ by at most
-$6\delta$ with failure probability at most $144\varepsilon+4\zeta$.
-Fixing a suitable second pair by averaging supplies a phase $B(t,u)$
+A \emph{completed test} with parameters $M,A$ is the expression
+\eqref{graph} with $V=G^2$ and frequency $R(h,k)$. We retain the
+same bounds on $f,c$ and replace the slice conditions as follows.
+There is a second matrix $C(k,h)$ and a domain $\Omega\subseteq G^2$
 such that
-\begin{equation}\label{eq:box-stable}
- \mathbb P_{h,k}\bigl(W_{t,u}(h,k)\text{ undefined or }
-              \|W_{t,u}(h,k)-B(t,u)\|>6\delta\bigr)
-              \leq 144\varepsilon+4\zeta .
+\begin{equation}\label{eq:completion-domain}
+ R(h,k)=C(k,h)\ \text{on }\Omega,\qquad
+ c=0\ \text{off }\Omega,\qquad A|\Omega^c|\le 10p^2 .
 \end{equation}
-We take $B(t,0)=B(0,u)=0$.
+All $R(h,\cdot)$ and $C(k,\cdot)$ are $M$-controlled lines on $G$.
+We call the entries off $\Omega$ holes. There we allow the two
+matrices to differ (\lean{GraphCompletion}{CompletedTest}{23}).
+This freedom makes it possible to extend the rows and columns while
+keeping the number of summands independent of $A$.
 
-\paragraph{Approximate biadditivity.}
-For each fixed $t,t',u$ with $|t|,|t'|,|t+t'|,|u|\leq M$ the identity
+Here $J$ denotes a new, positive integer accuracy parameter. To specify
+the line bound, put
 \[
- W_{t+t',u}(h,k)=W_{t,u}(h,k)+W_{t',u}(h+q_0t,k)
+ K_S=(S^{1100}+1)^2(S^{18100})^4,\qquad m_0=\lceil K_S^4\rceil+1 .
 \]
-holds whenever the terms are defined. Since three times the failure
-bound in \eqref{eq:box-stable} is less than one, there is a pair
-$(h,k)$ good for these three terms. Hence
+For positive integers $m,d,B,A$, put $n=2Ad+1$ and define
 \[
- \|B(t+t',u)-B(t,u)-B(t',u)\|\leq18\delta .
+ \Phi_A(m,d,B)=
+ m\big(n(2m^9B^2+1)+1\big)^4
+ +m\big(n(n^2(2mB^2+1)+1)\big)^4 .
 \]
-The same argument applies in the second coordinate. There is no union
-bound here over the possible increments. Iterating first in $t$, then
-in $u$, and using the relation at opposite arguments to handle negative
-integers gives, for $\beta=B(1,1)$,
-\[
-                     \|B(t,u)-tu\beta\|\leq 72M^2\delta
-                     \qquad(|t|,|u|\leq M).
-\]
+With $D=2J$ define
+\begin{equation}\label{eq:linecost}
+ \begin{aligned}
+ m_1&=\Phi_A(m_0,16D^2,(16D^2)^2),\\
+ M&=\mathcal L(S,J,A)=\Phi_A(m_1,32D^2,2).
+ \end{aligned}
+\end{equation}
+These are the costs of two successive operations, one in each
+orientation (\lean{Completion}{passCost}{20}, \lean{GraphCompletion}{lineCost}{16}).
 
-\paragraph{Final dilation.}
-Lemma~\ref{lem:simultaneous-recurrence} in degree three provides an integer
-$1\leq r\leq R=(DL)^{D^{O(1)}}$ with
-$\|r^3\beta\|\leq(8L^3)^{-1}$ for every one of the at most $D$
-phases $\beta$. Here $R$ is a uniform bound, so the earlier choices can
-be made with $M=\lceil 2LR\rceil$ before the phases are known.
-The lower bound on $p$ in the lemma suffices for all applications
-after enlarging the absolute exponent and ensures $R<p$.
-Set $q=rq_0$. For fixed $|t|,|u|\leq2L$ the expression on the left of
-\eqref{eq:boxes-conclusion} is $\|rW_{rt,ru}(h,k)\|$. Off the exceptional
-set of \eqref{eq:box-stable} for this one pair of increments it is at most
+\begin{theorem}\label{thm:completion}
+Let $S\ge128$ and let $J,A$ be integers with $J\ge1$ and
+$A\ge128(2J)^2$. For every graph test $T$ at scale $S$ there are
+$16(2J)^2$ completed tests $T'_i$ with parameters
+$M=\mathcal L(S,J,A)$ and $A$ such that
 \[
-          r(6\delta+72M^2\delta)+4L^2/(8L^3)\leq L^{-1}.
+ \left|T(x)-\sum_i T'_i(x)\right|\le 1/J
+ \qquad(x\in G).
 \]
-This gives the assertion simultaneously in the stated sense.
-\end{proof}
-\section{How the graph lemmas are used}\label{use}
-For $d=1,2$ consider single-valued partial maps $\lambda:G^d\to G$. We use the following class at scale $K$.
-For $d=1$ the graph is a subset of a graph of size $\ge p/K^{O(1)}$ and doubling at most $K^{O(1)}$. For $d=2$ we will need to specify a desired exceptional fraction $\gamma=K^{-B}$, with $B$ as large a fixed constant as needed. The map is a restriction of a matrix with at most $\gamma p^2$ holes, all nonempty rows and columns having size $\ge p/2$ and graph doubling $\le K^{O(1)}$. We call these maps prepared. The exponent in the doubling bound may depend on $B$.
+\end{theorem}
 
-Here and below the size of the exceptional fraction is chosen \emph{after} the required number of maps and error tolerances are specified. The graph completion lemma retains a polynomially large set independent of this fraction. We record two precise consequences for use in the induction. In the statements, a translated box of step $Q$ and side $R$ in $d$ dimensions has the form $\bb+Q[R]^d$ with $[R]=\{1,\ldots,R\}$.
+The construction for \lean{GraphCompletion}{graph_completion}{30}
+starts with separate extensions of all original rows and columns.
+It then spreads a selected set of agreements between them, first
+across a rectangle and then across almost the entire square.
 
-\begin{lemma}[Local frequencies]\label{lf}
-Given a polynomial list of prepared maps, and any fixed $A>0$, one can choose a common nonzero $q$ and long integers $L,R$ with $R\le L$ as follows, provided the hole fraction is sufficiently small in terms of $A$ and the list size. Write $\hh=\bb+q\ttt$ with $\bb$ uniform in $G^d$, $\ttt$ uniform on $[L]^d$. Mark certain entries in each such box as bad. Their total expected proportion, taking the union over the list, is at most $K^{-A}$. For each $\bb$ there is an integer $n=n(\bb)\ge1$ with $nR/L\le K^{-A}$ such that on every subbox
+\subsection{Extending one line}
+
+\begin{lemma}\label{lem:extend-line}
+Suppose $E$ is a nonempty partial graph, $|E+E|\le D|E|$ and
+$p\le L|E|$. Put $K=(L+1)^2D^4$. There is $g:G\to G$ with
+$E\subseteq\Gamma_g$ such that for every $j,k\ge0$,
 \[
-  \hh=\bb+q(\boldsymbol z+n\boldsymbol v),\qquad \boldsymbol v\in[R]^d,\quad
-  \boldsymbol z+n\boldsymbol v\in[L]^d ,
+ |j\Gamma_g-k\Gamma_g|\le K^{j+k}p .
 \]
-the values $qn\lambda(\hh)/p$ on the unmarked domain of each map lie in an arc of radius $K^{-A}/R$ in $\T$. One $n$ can be used for any polynomial list of sampled bases $\bb$ known in advance of the choice of $n$ (with the exponent for the sample size fixed when selecting the lengths).
+Each vertical fibre of this set has at most $K^{j+k+1}$ points.
 \end{lemma}
+
 \begin{proof}
-For $d=1$ this follows from one-dimensional flattening with additional precision, taking $n=1$. For $d=2$ use mixed derivative flattening, with tolerance $1/L$ and exceptional fractions so small that their sum over the list is $\le K^{-A}$. In the next formula $\lambda$ denotes the ambient near-full matrix. Only the frequency conclusion is restricted back to the original graph. Mark the holes in any of the four positions of the rectangle based at $\bb$ with displacements $q t_1,q t_2$, and the exceptional positions of the estimate. Off this set,
+Let $P$ be the first projection of $E$. Choose a maximal family of
+pairwise disjoint translates $t+P$, $t\in T$. Then $|T|\le L$ since
+$|P|=|E|$, and $G=T+P-P$ by maximality. Fix $z\in E$ and let
+$W=(T\times\{0\})\cup\{z\}$. The set $W+(E-E)$ projects onto $G$
+and contains $E$, since $E\subseteq z+(E-E)$. Choose one point
+above each input, retaining every prescribed point, to get
+$\Gamma_g\subseteq W+(E-E)$ (\lean{LiftGraph}{lift_graph}{16}).
+By \eqref{eq:plunnecke-decomp},
 \[
- q\lambda(\bb+q\ttt)/p =
- q\big(\lambda(b_1+qt_1,b_2)+\lambda(b_1,b_2+qt_2)-\lambda(\bb)\big)/p
- +O(1/L) \pmod 1 .
+ |\Gamma_g+\Gamma_g|\le |W|^2|2E-2E|
+ \le (L+1)^2D^4|E|\le K|\Gamma_g|.
 \]
-Apply one-dimensional flattening to the two boundary graphs for each matrix and base. Use the coordinates $(q^{-1}x,qy)$ on these graphs and precision parameter $10K^A R$ (rounded up). Thus the first-coordinate differences $n(v_i-v_i')$ give second-coordinate differences which, multiplied by $n$ and divided by $p$, have norm at most $K^{-A}/(10R)$. Empty boundary graphs require no estimate. The error $2n/L$ is harmless by choosing $nR/L\le K^{-A}/10$. For the length choices, first take $L=\lfloor p^{1/K^{C_1}}\rfloor$ with $C_1$ sufficiently large for the mixed estimate, then $R=\lfloor L^{1/K^{C_2}}\rfloor$ so that the upper bound for the multiplier from one-dimensional flattening is $\le L^{1/2}$. These applications involve only polynomially many graphs with polynomial parameters. All lengths may be taken $<p/1000$.
+Apply \eqref{eq:plunnecke-decomp} again, now to $\Gamma_g$
+(\lean{Sumset}{lifted_doubling}{31}). Adding $\Gamma_g$ to a fixed
+vertical fibre produces $p$ disjoint translates of that fibre,
+all in $(j+1)\Gamma_g-k\Gamma_g$. Division by $p$ gives the last
+assertion (\lean{Fibres}{vertical_fibre}{17}, \lean{Extension}{extend_graph}{28}).
 \end{proof}
 
-Sampling $\boldsymbol z$ uniformly from $[L]^d$ and then $\boldsymbol v$ uniformly from $[R]^d$ gives $\boldsymbol z+n\boldsymbol v$ within total variation $O_d(nR/L)$ of uniform on $[L]^d$. The same statement holds if boxes crossing an endpoint are counted as errors. This elementary observation will allow the multiplier to depend on the base.
+For the original nonempty rows and columns we may use
+$L=S^{1100}$ and $D=S^{18100}$ in this lemma. The case $j=k=2$
+gives the bound $m_0$, and we fill empty lines by zero. Thus we
+have total matrices $R,C$ of $m_0$-controlled lines with
+$R(h,k)=C(k,h)=r(h,k)$ throughout the original domain $V$
+(\lean{RowFunctions}{row_functions}{39}).
 
-\section{Lower order estimates}\label{lower}
-For a scalar linear form $\ell$ in uniform variables on $G$, the Cauchy--Schwarz bound we use is the following. If the other factors can be put in $s$ classes, each invariant under some translation direction changing $\ell$ by a nonzero multiple of the translation parameter, then
-\[
- \left|\E_{\boldsymbol x}v(\ell(\boldsymbol x))\prod_j F_j(\boldsymbol x)\right|
- \le \U{v}s\prod_j\|F_j\|_\infty .
-\]
-Indeed average over independent shifts along the chosen directions and apply cube Cauchy--Schwarz, since each class omits its own shift variable. The initial argument of $v$ is uniform for a nonzero form. The other factors may be functions of several forms.
+\subsection{Differences of lines and a choice of representatives}
 
-Suppose $\mathcal M_s$ holds. In any fixed product with this property at \emph{each} unbounded input, with those inputs dominated by admissible weights, replacing them by their models at scale $J\ge K$ and accuracy $J^{-B}$ costs $O(J^{-B+o(1)})$ in the average, for fixed $B>0$. Other factors here are $1$-bounded. To see it, use models at $J,2J,4J,\ldots$ until the last scale exceeds $\max\{J,(\max_i\|w_i\|_\infty)^m\}$ with $m\to\infty$ sufficiently slowly to keep this a scale, where $w_i$ are the weights. At that last scale take the original functions. At each step telescope one factor at a time. Its difference costs at most $2(2^jJ)^{-B}$ and the other suprema together cost $(2^jJ)^{o(1)}$, uniformly by subsequence selection. The geometric sum gives the claim. In particular these averages are bounded by $K^{o(1)}$. This argument works uniformly on local groups obtained by the localization convention. We refer to it as the telescoping estimate.
-
-For the induction step put $s=d+2$, $d=1,2$, and assume $\mathcal M_{s-1}$. For admissible $w$ define
-\[
- C_w(\hh)=\E_x\prod_{\omega\in\{0,1\}^d}w(x+\omega\cdot\hh).
-\]
-For every fixed integer $m\ge1$,
-\begin{equation}\label{moment}
- \E_{\hh} C_w(\hh)^m\le K^{o(1)}.
+We need bounds that apply again after the lines have been changed.
+For any $m$-controlled line $g$ and all $d,x\in G$,
+\begin{equation}\label{eq:fibre-control}
+ |\{g(a+d)-g(a):a\in G\}|\le m,\qquad |Q_x(g)|\le m^2 .
 \end{equation}
-Use independent base variables $x_i$ in the power. For a target in copy $i$, first shift $x_i$ to remove the other copies. For $d=1$ one more direction suffices. For $d=2$ the other three vertices in the copy can be grouped into the two neighbors and the opposite corner. After reflecting coordinates so the target is $x_i$, one can shift $(x_i,h_1,h_2)$ by $(t,-t,-t)$ and $(t,-t,0)$ respectively. This proves \eqref{moment} by telescoping. The estimate holds with different weights by domination by their sum. It also holds with $\hh$ in a box of side $R$, and $x$ averaged on a progression of the same step and length $R$, uniformly in both bases. Indeed substitute the parameters of the progressions, use zero extension of each input on its required interval in a prime group of size between $20R$ and $40R$, and use positivity, losing only a constant. In this application each form has its own translated weight.
+For each value $y$ in the first set and each $t\in G$, the point
+$(d+t,y+g(t)-g(0))$ belongs to $Q(g)$. These points are distinct
+as $(y,t)$ varies. For the second assertion, in a representation
+$x=a+b-c-e$ replace $a$ by $a-(x-t)$ to move the first coordinate
+to $t$. The height changes by one of at most $m$ differences. Thus
+$|Q_x(g)|\le m|Q_t(g)|$ for every $t$, and averaging gives the bound
+(\lean{Templates}{difference_fiber}{290}, \lean{Templates}{four_fiber_bound}{312}).
+For a signed sum of $s$ such functions, each fibre of its fourfold
+set is contained in the corresponding signed sum of fibres. Its
+size is therefore at most $m^{2s}$.
 
-We will also use
-\begin{equation}\label{star}
- \sup_x\E_{\hh}\prod_{0\ne\omega\in\{0,1\}^d} w(x+\omega\cdot\hh)\le K^{o(1)}.
+Suppose now that $R(h,\cdot)$ and $C(k,\cdot)$ are $m$-controlled
+and agree whenever $k\in\Omega_h$, where
+$\Omega_h=\{k:(h,k)\in\Omega\}$. The domain may at this stage be
+sparse. For $B\ge1$ we will choose functions $P_{a,b}:G\to G$ such
+that $P_{a,a}=0$ and
+\begin{align}
+ |\{P_{a,b}(k):a-b=d\}|&\le 2mB^2+1
+                 &&(d,k\in G),\label{eq:correction-palette}\\
+ |\operatorname{im}(R(a,\cdot)-R(b,\cdot)-P_{a,b})|
+   &\le 2m^9B^2+1
+                 &&\text{if }|\Omega_a\cap\Omega_b|\ge p/B .
+                 \label{eq:correction-range}
+\end{align}
+The image in \eqref{eq:correction-range} is taken on \emph{all} of
+$G$. This will let us use a row even at an input outside its domain.
+
+Fix $d$. For each pair $i=(a,b)$ with $a-b=d$ and overlap at least
+$p/B$, put $F_i=R(a,\cdot)-R(b,\cdot)$ and restrict its graph to
+$\Omega_a\cap\Omega_b$, obtaining $E_i$. At input $k$ the specified
+heights are of the form $C(k,b+d)-C(k,b)$, so \eqref{eq:fibre-control}
+gives $|\bigcup_i E_i|\le mp$.
+Let $l=\lceil p/B\rceil$. Choose a maximal subfamily with distinct
+members intersecting in fewer than $l^2/(2mp)$ points. If it has
+$s$ members and $t_z$ is the multiplicity at $z$ in this subfamily,
+Cauchy--Schwarz and counting ordered pairs give
+\[
+ (sl)^2\le\Big(\sum_z t_z\Big)^2
+ \le mp\sum_z t_z^2\le mp\left(sp+\frac{s^2l^2}{2mp}\right).
+\]
+Thus $s\le2mB^2$. By maximality every $E_i$ overlaps some chosen
+$E_j$ in at least $l^2/(2mp)$ points (\lean{Templates}{overlap_cover}{91}).
+
+Set $g=F_i-F_j$. This is a signed sum of four original lines, so
+$|Q(g)|\le m^8p$. A translate of $2\Gamma_g$ lies in $Q(g)$.
+Moreover for each $y\in\operatorname{im}g$, choose one $x_y$ with
+$g(x_y)=y$. The points $(x_y+u,y)$ for $g(u)=0$ all belong to
+$2\Gamma_g$ and are distinct as $(y,u)$ varies. Hence
+\[
+ |\operatorname{im}g|\cdot |g^{-1}(0)|
+ \le |2\Gamma_g|\le m^8p,\qquad |g^{-1}(0)|\ge l^2/(2mp).
+\]
+It follows that $|\operatorname{im}g|\le 2m^9B^2$
+(\lean{Templates}{graph_offset_bound}{137}, \lean{Templates}{signed_sum_templates}{424}).
+Use $P_{a,b}=F_j$ for this pair, taking zero on the diagonal and
+on pairs with smaller overlap. This proves
+\eqref{eq:correction-palette}--\eqref{eq:correction-range}
+(\lean{Corrections}{corrections}{74}).
+
+\subsection{Spreading agreement in one direction}
+
+Let $d,B,A$ be positive integers. Suppose we have reference rows
+$H\subseteq G$ and target columns $K\subseteq G$, with $|H|\ge p/d$.
+Assume that for each $b\in H$ and $k\in K$ at least $p/d$ rows
+$a\in H$ satisfy
+\begin{equation}\label{eq:reach-rows}
+ k\in\Omega_a,\qquad |\Omega_a\cap\Omega_b|\ge p/B.
 \end{equation}
-For $d=1$ use the mean, and for $d=2$ the three nonparallel forms in two variables admit two Cauchy--Schwarz classes at each target. The same estimate holds in translated boxes by the preceding localization, including boxes with different translated weights.
+We will find new matrices $R',C'$ agreeing on a domain $\Omega'$,
+with every line controlled by $\Phi_A(m,d,B)$, such that
+\begin{equation}\label{eq:one-pass}
+ |(G\times K)\setminus\Omega'|\le 2p|K|/A,\qquad
+ R'(h,k)=R(h,k)\ \text{and } (h,k)\in\Omega'
+ \quad(h\in H,\ k\in\Omega_h).
+\end{equation}
 
-\section{Fourier level sets of derivatives}\label{spec}
-Continue to assume $\mathcal M_{s-1}$, with $d=s-2=1$ or $2$. Let $|v|\le w$, $w$ admissible. Set
+First consider any finite indexed family of sets of shifts, each
+of size at least $p/d$. A shift exists that meets at least a fraction
+$1/d$ of the remaining sets, by averaging. After $u$ greedy choices
+the fraction missed is at most $d/(u+d)$. This follows by induction
+since $(1-1/d)d/(u+d)\le d/(u+1+d)$. In particular $Ad$ choices
+miss at most a fraction $1/A$ (\lean{ShiftCover}{shift_cover}{50}).
+
+Apply this first to the sets $H-h$ to reach a reference $b(h)=h+u$
+for all but at most $p/A$ rows. Set $b(h)=h$ on $H$ and on any
+unreached row. With the references fixed, apply it again to the
+sets of shifts $t$ for which $a=h+t\in H$ satisfies
+\eqref{eq:reach-rows} with $b=b(h)$, indexed by reached rows and
+$k\in K$. Their sizes are at least $p/d$. Thus at most
+$p|K|/A$ further pairs are missed. Including zero, the union $T$
+of the two sets of shifts has size at most $n=2Ad+1$
+(\lean{ShiftAssignment}{shift_assignment}{63}).
+
+On each successfully reached pair choose one such $t$ and give
+$R'(h,k)$ and $C'(k,h)$ the common value
+\begin{equation}\label{eq:patched-value}
+ R(h+t,k)-P_{h+t,b(h)}(k).
+\end{equation}
+Give priority to all old agreements $h\in H$, $k\in\Omega_h$,
+even outside $K$, using the common value $R(h,k)$ there.
+Let $\Omega'$ consist of the successful and priority pairs.
+Elsewhere set $R'(h,k)=R(b(h),k)$ and $C'(k,h)=C(k,h)$.
+This gives \eqref{eq:one-pass}.
+
+To bound the new rows, fix $h$. For each eligible $t$ the difference
+between \eqref{eq:patched-value} and $R(b(h),k)$ ranges over at most
+$2m^9B^2+1$ values by \eqref{eq:correction-range}.
+The difference is zero on priority entries and holes. The row graph
+therefore lies in at most $n(2m^9B^2+1)+1$ vertical translates of
+the reference graph. In a fixed column $k$ we have
+$R(h+t,k)=C(k,h+t)$ in \eqref{eq:patched-value}, and
+$h+t-b(h)=t-u$ with $t,u\in T$. By \eqref{eq:correction-palette}
+the correction at $k$ has at most $n^2(2mB^2+1)$ possible values.
+Allowing zero and the horizontal shift $-t$ gives at most
+$n(n^2(2mB^2+1)+1)$ translates of the old column graph.
+
+If a graph lies in $q$ translates of $\Gamma_g$, its fourfold set
+lies in at most $q^4$ translates of $Q(g)$
+(\lean{PatchBound}{patch_bound}{14}). Adding the two resulting bounds
+for the line parameters gives precisely $\Phi_A(m,d,B)$
+(\lean{Patch}{patch}{29}, \lean{Completion}{one_pass}{22}).
+
+\subsection{Two passes and the size of a piece}
+
+\begin{proof}[Proof of Theorem~\ref{thm:completion}]
+Return to the initial extensions of $r$ on $V$. Suppose the remainder
+$E\subseteq V$ has more than $p^2/J$ entries. Put $D=2J$.
+For this round only, omit rows of $E$ of size less than $p/D$ and
+write $\Omega$ for the surviving entries. We have
+$|\Omega|\ge p^2/D$, and every occupied row has size at least $p/D$
+(\lean{Thinning}{thin_rows}{13}). The initial matrices agree there.
+
+\emph{First pass.}
+Take $d=16D^2$ and $B=d^2$. For a uniform column let $U$ be the
+set of its incident rows in $\Omega$. Then $\E|U|\ge p/D$.
+Call two rows bad partners if their overlap has size less than $p/B$.
+The expected number of ordered bad pairs in $U$ is at most $p^2/B$,
+since each such pair occurs with probability at most $1/B$.
+Remove from $U$ each row with more than $p/d$ bad partners in $U$.
+The expected number removed is at most $pd/B=p/(16D^2)$.
+Some choice therefore leaves a set $H$ of at least $p/(4D)$
+occupied rows, each with at most $p/d$ bad partners in $H$
+(\lean{RichRows}{rich_rows}{12}).
+
+There are at least $p^2/(4D^2)$ entries in these rows. Keep as $K$
+the columns with at least $p/(8D^2)$ neighbours in $H$. Then
 \[
- F(\hh,r)=|\widehat{\Delta_{\hh}v}(r)|^2,\qquad
- Y_a(\hh)=\sum_{r:F(\hh,r)\ge a} F(\hh,r)\quad (0<a\le1).
+ |\Omega\cap(H\times K)|\ge p^2/(8D^2),\qquad |K|\ge p/(8D^2).
 \]
-\begin{lemma}[Level estimate]\label{level}
-For $\|Y\|_{2,\infty}=\sup_{y>0}y\Pr(|Y|\ge y)^{1/2}$,
+Even after excluding the bad partners of any given $b\in H$, each
+$k\in K$ still has at least $p/d$ eligible rows, as required in
+\eqref{eq:reach-rows} (\lean{ThickColumns}{thick_columns}{15}).
+The first pass now gives lines controlled by $m_1$ and a domain
+$\Omega_1$ missing at most $2p|K|/A$ entries in $G\times K$.
+
+\emph{Second pass.}
+Let $H'\subseteq K$ consist of the columns missing at most $p/4$
+entries of $\Omega_1$. Let $Y$ consist of the rows missing at most
+$|K|/4$ entries in $K$. Counting the same holes by columns and by
+rows gives
 \[
- B:=\max\{1,\sup_{0<a\le1} a^{1/2}\|Y_a\|_{2,\infty}\}\le K^{o(1)} .
+ |K\setminus H'|\le 8|K|/A,\qquad |G\setminus Y|\le8p/A .
 \]
+Since $A\ge32$, any row in $Y$ has at least $|K|/2$ neighbours in
+$H'$, and any two columns in $H'$ overlap in at least $p/2$ rows.
+Thus in the transpose we can use references $H'$, targets $Y$ and
+parameters $d'=32D^2$, $B'=2$ in \eqref{eq:reach-rows}
+(\lean{TransposeSelection}{transpose_selection}{43}).
+Interchange $R$ and $C$ for this pass and transpose back afterwards.
+The new matrices have line parameter $M$ as in \eqref{eq:linecost}.
+There are at most $2p|Y|/A$ holes in $Y\times G$ and at most
+$8p^2/A$ elsewhere, giving \eqref{eq:completion-domain}
+(\lean{Holes}{holes_count}{7}).
+
+Every original entry of $\Omega$ in $H\times H'$ has had priority
+in both passes. On these entries the new common value is still $r(h,k)$.
+The number retained is at least
+\[
+ \frac{p^2}{8D^2}-p|K\setminus H'|
+ \ \ge\ \frac{p^2}{8D^2}-\frac{8p^2}{A}
+ \ \ge\ \frac{p^2}{16D^2},
+\]
+using $A\ge128D^2$ (\lean{Retention}{retained_count}{14},
+\lean{Completion}{complete_matrix}{47}).
+
+\emph{Iteration.}
+Take as a piece the entries of $\Omega$ in the final agreement domain
+on which the common value is unchanged. Remove only this piece from
+$E$ and restart with the initial extensions. Thus the line bound
+incurs the cost of just two passes in every round. At most $16D^2$
+rounds leave at most $p^2/J$ entries, and any unused slots can be
+filled with zero tests (\lean{CompletedPieces}{completed_pieces}{55}).
+Use the original $f$ in each test and restrict its coefficient $c$
+to the corresponding piece. These pieces are disjoint, and the
+frequencies on them are the original ones. At any $x$ the discarded
+entries contribute at most $(p^2/J)/p^2=1/J$ in absolute value
+(\lean{CompletedAverage}{completed_average}{46}).
+\end{proof}
+
+\section{An explicit cyclic recurrence bound}\label{explicit}
+
+The line estimates below use a common return for a list of phases.
+The size of the list will enter an exponent. We therefore track the
+dependence on its size separately from the required precision. Write
+\[
+  \Delta(z)=|\ep(z)-1| \qquad (z\in G).
+\]
+In particular $\Delta(z+w)\le\Delta(z)+\Delta(w)$ and
+$\Delta(kz)\le |k|\Delta(z)$ for $k\in\Z$.
+
+\begin{theorem}\label{cyclicreturn}
+Let $p\ge1$ be any integer, $F\subseteq\Z/p\Z$, $|F|\le n$, $\varepsilon>0$ and $d\in\{2,3\}$. With
+\[
+ K=100+n+\left\lceil\frac{n+1}{\varepsilon}\right\rceil
+\]
+there is an integer $t$ satisfying
+\[
+ 1\le t\le K^{11\,200\,000(n+1)^2},
+ \qquad \Delta(t^d a)\le\varepsilon\quad(a\in F).
+\]
+The choice is simultaneous in $a$ for each fixed $d$.
+\end{theorem}
+
+Denote the displayed upper bound by $\mathcal H(n,\varepsilon)$.
+It is \lean{PowerBudget}{hitBound_eq}{40}. The result is
+\lean{PowerReturn}{power_return}{36}, written out in
+\lean{Conclusion}{power_return_explicit}{14}.
+
+We first prove two estimates used at every stage. We denote the length of a search by $X\ge1$ and the number of coordinates by $r\le n$.
+
+\paragraph{A large sum from a missed return.}
+Take $x\in G^r$. Suppose that for each $1\le j\le X$ some coordinate satisfies $\Delta(j^d x_i)>1/K$. Set $H=K^{20(r+1)}$ and
+\[
+  W(z)=\prod_{i=1}^{r}\left(\frac{1+\ep(z_i)}{2}\right)^{K^6}
+      =\sum_f w_f\ep(f\cdot z).
+\]
+The binomial expansion gives nonnegative weights of sum one on
+$\{0,\ldots,K^6\}^r$, whose size is at most $H/4$. The squared modulus of each factor before exponentiation is $1-\Delta(z_i)^2/4$. Thus
+\[
+ |W(j^d x)|^2\le \exp(-K^4/4)\le 1/H
+\]
+since $r\le K$ and $K\ge100$. Expand the square and sum in $j$. The diagonal contributes $X\sum_f w_f^2\ge4X/H$, whereas the total is at most $X/H$. Some difference $u=f-g$ therefore satisfies
+\[
+ \operatorname{Re}\sum_{j=1}^X \ep(j^d u\cdot x)<-X/H,\qquad
+ |u_i|\le K^{20}.
+\]
+In particular $X^d\Delta(u\cdot x)\ge1$. Otherwise every summand has
+distance less than one from $1$ and hence positive real part.
+Thus $u\cdot x\ne0$ in $G$. We use this to choose a row to replace. See
+\lean{DetectKernel}{Detect.kernel_bound}{83} and
+\lean{Detect}{detect_frequency}{33}.
+
+\paragraph{Recovering the full power of the search length.}
+For a phase $\ep(P(j))$ with $P$ of degree at most $s$ and coefficient $\alpha\in G$ of $j^s$, suppose the exponential sum over $1,\ldots,X$ has modulus at least $X/H$, with $H\ge2$. We use
+\begin{equation}\label{chord-inverse}
+ 1\le b\le H^{C_s},\qquad X^s\Delta(b\alpha)\le H^{C_s},
+ \qquad (C_1,C_2,C_3)=(2,300,40000).
+\end{equation}
+At degree three we assert this only for $P(j)=\alpha j^3$. For $s=1$, multiplication by $\ep(\alpha)-1$ telescopes the sum and $b=1$ suffices.
+
+Here is the amplification step in chord distance. If $U\subseteq[X]_0$,
+$|U|\ge X/P$, $P\ge2$, $X\ge P^{10}$, $0<\tau\le P^{-10}$ and
+$\Delta(h\gamma)\le\tau$ on $U$, then
+\[
+ 1\le q\le P^{10},\qquad X\Delta(q\gamma)\le P^{10}\tau
+\]
+for some integer $q$. Indeed, let $J=\lceil 3P\rceil$. For every positive integer $v$ with $Jv\le X$, the $J$ translates $U+iv$, $0\le i<J$, lie in $[2X]_0$ and have total size greater than $2X$. A collision gives $\Delta(kv\gamma)\le2\tau$ for some $1\le k\le J$. First use $v=1$ and call the resulting integer $q$. Write $\beta=\Delta(q\gamma)\le2\tau$. If $X\beta>7J^2\tau$, put $w=\lceil 5\tau/\beta\rceil$. Then
+\[
+ 5\tau\le w\beta\le7\tau,\qquad Jwq\le X.
+\]
+Use the collision again with $v=wq$. Since $kw\beta\le7J\tau\le1/2$,
+we obtain the contradiction $2\tau\ge\Delta(kwq\gamma)\ge kw\beta/2\ge5\tau/2$.
+The lower bound follows by factoring $z^m-1$ for $z=\ep(q\gamma)$ and using $|z^i-1|\le i\beta$ in the geometric sum. Finally $7J^2\le P^{10}$. This is \lean{ManyLags}{many_lags}{12}.
+
+To pass from $s$ to $s+1$, write $C=C_s$. For $X\le H^{44C+48}$ take $b=1$, since $\Delta\le2$ and $C_{s+1}\ge (44C+48)(s+1)+1$.
+Otherwise, the squared modulus of the sum is at most twice the sum of the moduli of its correlations at lags $0\le h<X$. At least $X/H^4$ lags have correlation of modulus at least $X/H^4$, by bounding each modulus by $X$. For each of these lags the actual length $X-h$ is at least $X/H^4$. Apply the degree-$s$ estimate at parameter $H^4$ to that correlation. Pigeonholing the denominator gives a common $b_0\le H^{4C}$ for at least $X/P$ lags, where
+\[
+ P=H^{4C+4},\qquad \gamma=b_0(s+1)\alpha,\qquad
+ \Delta(h\gamma)\le\tau=H^{4C+4s}/X^s.
+\]
+For $s=1,2$ we have $P^{10}\le X$ and $P^{10}\tau\le1$. Amplification gives \eqref{chord-inverse} at degree $s+1$ with $b=qb_0(s+1)$.
+The relevant estimates are \lean{WeylStep}{Weyl.lift_lags}{24},
+\lean{WeylLift}{Weyl.differencing_step}{14} and
+\lean{WeylInverse}{weyl_inverse}{84}.
+
+\begin{proof}[Proof of Theorem~\ref{cyclicreturn}]
+Fix the single height
+\[
+ R=\left(K^{20(n+1)}\right)^{40000}.
+\]
+By \lean{PowerReturn}{miss_relation}{16}, the two estimates imply that a missed return for $x$ up to $X$ supplies $u\in\Z^r$ and an integer $b$ with
+\begin{equation}\label{miss}
+ |u_i|\le K^{20},\qquad u\cdot x\ne0,\qquad
+ 1\le b\le R,\qquad X^d\Delta(bu\cdot x)\le R.
+\end{equation}
+Consider an integer $r\times r$ matrix $A$ with nonzero determinant and entries of magnitude at most $K^{20}$. Its determinant and all cofactors have magnitude at most $K^{21r}\le R$ by expansion over permutations
+(\lean{PivotHeight}{SmallRows.det}{30} and \lean{PivotHeight}{SmallRows.cofactor}{56}). For $a\in G^r$, call a row $j$ active when $A_j\cdot a\ne0$ in $G$. We prove by strong induction on $m$ that if at most $m$ rows are active, then for some $t$ we have
+\begin{equation}\label{pivot-target}
+ 1\le t\le R^{14(m+1)},\qquad \Delta(t^d a_i)\le(m+1)/K\quad(1\le i\le r).
+\end{equation}
+
+Write $D=\det A$, $T=R^{14m}$, $X=R^{12}T$ and $x=(D^2)^d a$. If the search for $x$ succeeds at $j\le X$ with error $1/K$, take $t=D^2 j\le R^{14}T$. Otherwise use \eqref{miss}. If $A[j\leftarrow u]$ denotes row replacement, the adjugate identity gives
+\[
+ \sum_j\det(A[j\leftarrow u])\,(A_j\cdot a)=D(u\cdot a).
+\]
+The right side is nonzero in $G$ since multiplying it by $D^{2d-1}$ gives $u\cdot x\ne0$. Some active row $j$ therefore gives a matrix $B=A[j\leftarrow u]$ with $E=\det B\ne0$ in $\Z$. This is \lean{PivotRelation}{find_pivot}{60} and rules out a miss for $m=0$.
+
+Set $q=bE^2$ and let $v$ be column $j$ of $\operatorname{adj}(B)$. Define
+\[
+ y=q^d x-q^{d-1}E v\, (b u\cdot x).
+\]
+Since $Bv=E e_j$, row $j$ evaluates to zero on $y$ and every previously inactive row remains zero. The squared determinants permit both steps even if the group has torsion sharing factors with $D$ or $E$. The cancellation is \lean{PivotCorrection}{project_zero}{25}.
+
+The entries of $B$ are still bounded by $K^{20}$. Its number of active rows for $y$ is strictly less than $m$. The induction hypothesis supplies $1\le s\le T$ with $\Delta(s^d y_i)\le m/K$. Put $t=D^2qs$. We have $q\le R^3$, $t\le R^5 T$ and $|q^{d-1}E v_i|\le R^8$. Hence
+\[
+ \Delta(t^d a_i)\le\Delta(s^d y_i)+T^d R^8\frac{R}{X^d}
+ \le \frac mK+R^{9-12d}\le\frac{m+1}{K}.
+\]
+This proves \eqref{pivot-target} by
+\lean{PivotDescent}{pivot_descent}{21} and \lean{PivotChain}{pivot_chain}{21}. Start with $A=I$, enumerate $F$ by $a$ and take $m=n$. Then $(n+1)/K\le\varepsilon$ and
+\[
+ R^{14(n+1)}=K^{20\cdot40000\cdot14(n+1)^2}
+             =K^{11\,200\,000(n+1)^2}.
+\]
+The empty set also admits $t=1$.
+\end{proof}
+
+\section{Common steps for lines and rectangles}\label{sec:steps}
+
+The estimates in this section are uniform in the positive modulus
+$p$. For $a\ge0$ and $\rho>0$ put
+\[
+  \sigma_*(\rho,a)=\frac{\rho}{a+1},\qquad
+  h_*(\rho,a)=\left\lceil32a/\rho\right\rceil+16 .
+\]
+Thus $a\sigma_*(\rho,a)$ and $32a/h_*(\rho,a)$ are at most $\rho$
+(\lean{RateDefs}{share_spec}{15}, \lean{RateDefs}{height_spec}{22}).
+Recall the notation $Q_x(g)$ for the fibre of $2\Gamma_g-2\Gamma_g$.
+
+\subsection{One-dimensional increments}
+\begin{lemma}\label{lem:line}
+For at most $n$ total $M$-controlled lines $g:G\to G$, a nonnegative
+integer $U$ and $\varepsilon>0$, set
+\[
+ \eta=\sigma_*(\varepsilon/2,U),\quad
+ B=\mathcal H(n,\eta),\quad H=h_*(\varepsilon/2,B^2U),\quad
+ B_{\rm line}(M,n,U,\varepsilon)=B H^{nM^2}.
+\]
+There is a positive integer $s\le B_{\rm line}$ such that
+\[
+ \Delta\big(s(g(k+su)-g(k))\big)\le\varepsilon
+ \quad(k\in G,\ 0\le u\le U)
+\]
+for every line in the list.
 \end{lemma}
+
 \begin{proof}
-Use measure $\mu$ which averages in $\hh$ and sums in $r$. We have
-\begin{equation}\label{tail}
- \int_{F<b} F^2\,d\mu\ll B\sqrt b\quad(0<b\le1),\qquad
- \int F^2\,d\mu\ll BK^{o(1)} .
+For any list of $b$ residues there is a $1\le q\le H^b$ making
+$\Delta(qz)\le32/H$ for each listed $z$. Indeed, place the first
+$H^b+1$ multiples of the vector of residues divided by $p$ in
+$H^b$ equal boxes modulo one, subtract two in the same box and use
+the chord bound. See \lean{DefectStep}{character_step}{17}.
+Use this on all $Q_0(g)$, at most $nM^2$ entries by
+\eqref{eq:fibre-control}. In particular
+\[
+       \Delta\big(q(g(a+b)+g(0)-g(a)-g(b))\big)\le 32/H .
+\]
+Apply Theorem~\ref{cyclicreturn} for squares to all
+$q(g(q)-g(0))$, obtaining $1\le m\le B$ with error $\eta$.
+Sum the last defect estimate along $mu$ successive increments of
+size $q$, starting at $k$, and multiply the argument by $m$. For
+$s=mq$ the resulting error is at most
+\begin{equation}\label{eq:iterate}
+      u\eta + m^2u\,32/H\le\varepsilon .
 \end{equation}
-For the first inequality sum dyadically, using $\E Y_a\le2B/\sqrt a$. For $F\ge1$ use $F\le C_w^2$ and $\|Y_1\|_{3/2}\ll B$ with \eqref{moment}. Also $B\le(\log p)^{o(1)}$ by Parseval. Suppose along a subsequence $B\ge K^\sigma$ for a fixed $\sigma>0$. Choose $a,y$ with
-\[
-  \sqrt a\, y\delta^{1/2}\ge B/2,\qquad
-  \delta=\Pr(Y_a\ge y).
-\]
-Then $y\ge B/2$, $a\ge 1/(4y^2)$, $\delta\ge1/(4y^2)$, and $y\le(\log p)^{o(1)}$. In this proof use scale $S=K+y$. In particular $S\le y^{O_\sigma(1)}$. On a set $H$ of measure $\ge\delta/2$ we have
-\[
- y\le Y_a\le 10y,\qquad C_w\le S^2.
-\]
-Indeed the upper tail of $Y_a$ costs at most $4\delta/100$, and use \eqref{moment} for the other tail. Consequently the set $X$ of entries above threshold over $H$ has polynomially bounded vertical multiplicity in $S$, and $F\le S^4$ there.
-
-\paragraph{Extracting graphs.}
-Any subset $X'$ of $X$ of $\mu$-measure at least $S^{-C}$, $C$ fixed, contains a single-valued graph of measure at least $S^{-C'}$ with small doubling in its nonempty coordinate slices, each such slice having size $\ge p/S^{C'}$. Here and below $C'$ can be enlarged by fixed amounts. First choose one entry per vertical fiber. The key identity in each shift coordinate $h$, with the others held fixed, is
-\begin{equation}\label{symplectic}
- F(h,r)=\E_t\sum_\xi F(t,\xi)e_p(h\xi-rt).
-\end{equation}
-Indeed this is the identity for $|\widehat{\Delta_h z}(r)|^2$ with $z$ equal to the remaining derivative. Expanding the square on the right forces the second base point to equal the first minus $h$. If the first point is $x$, take the two new points to be $x-h+t$ and $x-h$. The transform in \eqref{symplectic} is an isometry for the measure averaging $h$ and summing $r$.
-
-For any current subgraph $E$ of polynomially large measure, $\int_E F\ge a\mu(E)$ is polynomially large. Transform in the desired coordinate. By \eqref{tail} and Cauchy--Schwarz the part from $F<b$ can be made smaller than a quarter of this bound with $b=S^{-O(1)}$. On $F\ge b$ the $L^1$ norm of $F$ is polynomially bounded. Thus if $W$ denotes the transform of $\ind_E$, we have $\int |W|^4\,d\mu\ge S^{-O(1)}$. In detail, discard $|W|$ below a sufficiently small inverse power via the $L^1$ bound, then use Cauchy--Schwarz with $\int F^2$ to obtain polynomially large $\int |W|^2$ on the retained part. The fourth moment is exactly the average, over the remaining shift coordinates, of
-\[
- p^{-3}\#\{(z_1,z_2,z_3,z_4)\in E_{\rm slice}^4:z_1+z_2=z_3+z_4\}.
-\]
-It is at most one on each slice. On a polynomial fraction of slices Lemma~\ref{bsg} therefore gives a subset of size $\ge p/S^{O(1)}$ and doubling $\le S^{O(1)}$. Retain these subsets. Repeat for the other coordinate if present. Finally delete rows and columns of current size below a sufficiently small inverse power times $p$, until stable. Each is deleted only once. The initial sumset bounds on the retained subsets persist, so the resulting slices have the asserted bounds. This proves the extraction claim.
-
-Apply graph completion for $d=2$, or use the graph directly for $d=1$. By repeated removal, polynomially many prepared graphs cover $X$ except for measure at most $S^{-12}$, since each step while above this threshold removes a fixed inverse power. The number of graphs has an upper bound independent of the requested hole tolerance. Outside an additional set of bases of measure $\le S^{-12}$, all entries of $X$ are therefore covered. Denote the remaining bases in $H$ by $H'$.
-
-\paragraph{Bounding mass on the graphs.}
-Use Lemma~\ref{lf} at scale $S$ with error $S^{-20}$ or smaller. With the sampling there, at least $\delta/4$ of the resulting triples $(\bb,\boldsymbol z,\boldsymbol v)$ have $\hh=\bb+q(\boldsymbol z+n\boldsymbol v)\in H'$, are inside the box and unmarked. Fix $\bb,\boldsymbol z$ and set $Q=qn$. Each graph on this subbox supplies an arc of radius $\le1/R$ for $Qr/p$. We may ignore empty arcs. Choose a further multiplier $m$ such that all these arc centers multiplied by $m$ are within $1/(100J)$ of integers, with
-\[
- J\text{ long},\qquad mJ/R\le1/100.
-\]
-This follows by simultaneous Dirichlet approximation, $m\le(200J)^{S^{O(1)}}$, taking $J=\lfloor R^{1/S^{C}}\rfloor$ with $C$ sufficiently large. The choice of $m$ is fixed before sampling $\boldsymbol v$. Every indicated frequency then has $\abs{\E_{l\in[J]} e_p(rQml)}\ge1/2$. By Parseval, on the good portion with $\hh\in H'$,
-\begin{equation}\label{mass}
- y\le4\,\E_x\left|\E_{l\in[J]}\Delta_{\hh}v(x+Qml)\right|^2
- \le 4\,\E_x\left(\E_{l\in[J]}\prod_\omega w(x+Qml+\omega\cdot\hh)\right)^2 .
-\end{equation}
-The right side has fourth moment at most $S^{o(1)}$ over $\boldsymbol v\in[R]^d$, uniformly in the subbox. Indeed use Jensen in $x$ and split each $[R]$ into residue chains modulo $m$, then blocks of lengths between $J$ and $2J$. The shifts now vary with step $Qm$, exactly the step in the $l$ average. Apply the localized version of \eqref{moment} with exponent eight, enlarging the parameter intervals to $2J$ as needed with constant loss. Averaging proves $\delta y^4\ll S^{o(1)}$, contradicting $\delta\ge1/(4y^2)$ and $S\le y^{O_\sigma(1)}$.
+This is \lean{DefectIteration}{defect_iteration}{49} followed by
+\lean{RateLines}{rate_line_flattening}{18}.
 \end{proof}
 
-\section{Tests and joint approximation}\label{joint}
-For $d=s-2$ define
-\begin{equation}\label{test}
- T(x)=\E_{\hh} c(\hh)e_p(\lambda(\hh)x)
-             \prod_{0\ne\omega\in\{0,1\}^d} v_\omega(x+\omega\cdot\hh),
- \qquad |c|\le1 .
-\end{equation}
-The coefficient vanishes off the prepared graph domain. Conjugations can be absorbed in the inputs. For $s=2$ this means a scalar times one character.
+For later use, if $M,n\le S^{O(1)}$ and
+$U,\varepsilon^{-1}\le(SL)^{S^{O(1)}}$ with $S\ge128,L\ge1$, the
+displayed formula gives $B_{\rm line}\le(SL)^{S^{O(1)}}$. Indeed,
+the two variable exponents are bounded by fixed powers of $S$.
+We give the general calculation in Section~\ref{sec:cost}.
 
-\begin{lemma}[Detection]\label{detection}
-If $|v|\le w$ and $\U{v}s\ge K^{-A}$, there is a test with $|v_\omega|\le w$ and
-\begin{equation}\label{detect}
- |\E vT|\ge K^{-C(A)} .
+\subsection{A finite list for all additive quadruples}
+
+Now consider a completed pair $R(h,k),C(k,h)$ from
+Section~\ref{sec:completion}. Each line in its displayed second
+variable is $M$-controlled, $M\ge1$. Write $\Omega_h$ for the
+agreement domain prescribed in row $h$, so
+$\sum_h|G\setminus\Omega_h|\le10p^2/A$. We will control
+\[
+ \partial_{x,y}R(h,k)=R(h+x,k+y)+R(h,k)-R(h+x,k)-R(h,k+y).
+\]
+Comparing two base rows leads to the following family. For
+$i=(a,b,c,d)$ with $a+b=c+d$, let
+\[
+ F_i=R(a,\cdot)+R(b,\cdot)-R(c,\cdot)-R(d,\cdot),\quad
+ U_i=\Omega_a\cap\Omega_b\cap\Omega_c\cap\Omega_d .
+\]
+Keep the indices with $|U_i|\ge p/2$. For $k\in U_i$ we have
+$F_i(k)\in E_k=Q_0(C(k,\cdot))$, so at most $M^2$ values are
+visible at $k$.
+
+We claim that one can choose at most $8M^2$ representatives $F_j$
+so that each $F_i$ differs from one of them by a function taking at
+most $8M^{34}$ distinct values on all of $G$. Indeed, each specified
+graph on $U_i$ has at least $p/2$ points in a set of size at most
+$M^2p$. Choose a maximal family with pairwise intersections smaller
+than $p/(8M^2)$. If its size is $b>0$, Cauchy--Schwarz on the
+multiplicities gives
+\[
+  (bp/2)^2\le M^2p\big(bp+b^2p/(8M^2)\big),
+\]
+hence $b\le8M^2$. By maximality every specified graph overlaps a
+representative in at least $p/(8M^2)$ points.
+
+For signed sums, the fibre above $x$ lies in the corresponding sum
+of the fibres above $x$ of the summands, with the same signs on
+the heights. This follows by using the same four inputs in every
+summand. Relax the line bound to $M^2p$ and use the fibre bound
+\eqref{eq:fibre-control}. Thus $|Q(F_j)|\le M^{16}p$ and
+$|Q(F_i-F_j)|\le M^{32}p$. For $g=F_i-F_j$,
+\[
+   |g(G)|\,|g^{-1}(0)|\le|\Gamma_g+\Gamma_g|\le|Q(g)|.
+\]
+For the first inequality choose one input per value and add every
+graph point of height zero. The second follows by translation.
+The overlap proves the claim. See
+\lean{Templates}{signed_sum_templates}{424} and
+\lean{QuadTemplates}{quad_templates}{61}.
+
+For each representative $F_j$ retain every offset $z$ with
+$z+F_j(k)\in E_k$ for at least $p/(8M^{34}A)$ values of $k$.
+Counting pairs $(z,k)$ gives at most $M^2(8M^{34})A$ retained
+offsets. For $i$ assigned to $j$, the discarded offsets together
+occur at most $p/A$ times on $U_i$, since at most $8M^{34}$ offsets
+occur at all. Form the union $D$ of the retained lists and the
+fibres $Q_0(F_j)$, and for each $q$ form a second list $W(q)$.
+We have
+\begin{align}
+ |D|&\le P(M,A):=8M^2\big((M^{16})^2+M^2(8M^{34})A\big),
+       \label{eq:phasecount}\\
+ W(q)&=\{q(F_j(q)-F_j(0)):j\text{ representative}\},
+                  \qquad |W(q)|\le8M^2 .\notag
+\end{align}
+These are \lean{Offsets}{common_offsets}{8},
+\lean{QuadControl}{quad_control}{16} and \lean{MixedLists}{one_list}{42}.
+
+\subsection{Concentration for one displacement at a time}
+
+Suppose that $\Delta(qz)\le\delta$ on $D$ and
+$\Delta(m^2z)\le\xi$ on $W(q)$. Put $s_0=mq$ and
+\[
+         v(m,u)=u\xi+m^2u\delta+2m\delta .
+\]
+Whenever $F_i-F_j$ belongs to $D$ at both $k$ and $k+s_0u$,
+\eqref{eq:iterate} for the representative and the two offset errors
+give
+\[
+  \Delta\big(s_0(F_i(k+s_0u)-F_i(k))\big)\le v(m,u).
+\]
+Here the defect bound is $\delta$ and the square error is $\xi$.
+This is \lean{QuadControl}{template_variation}{44}.
+
+Fix $x\in G$, set $y=s_0u$ and compare the values of
+$s_0\partial_{x,y}R$ at $(h,k)$ and $(h',k)$. Their difference is
+exactly the preceding increment for $i=(h+x,h',h,h'+x)$.
+Each of the four rows misses at most $p/8$ columns except for at
+most $320p^2/A$ pairs $(h,h')$ in total. Indeed, the sum of the four
+hole counts over all pairs is at most $40p^3/A$. On the remaining
+pairs the common domain has size at least $p/2$. At either endpoint
+we lose at most the holes in this domain plus $p/A$ discarded
+offsets. Consequently the number of triples failing the comparison
+is at most
+\[
+       (320+2\cdot40+2)p^3/A=402p^3/A .
+\]
+See \lean{QuadExceptions}{quad_exceptions}{72} and
+\lean{QuadComparison}{quad_comparison}{46}.
+
+Use both lists also for the transposed problem, with $R,C$ exchanged,
+and take their unions. For $x=s_0t$, $0\le t,u\le V$, put
+$Z_{t,u}=s_0\partial_{x,y}R$. The transposed expression agrees
+with it except at most $40p^2/A$ times, by inspecting the four
+corners. Compare $Z_{t,u}(h,k)$ to $Z_{t,u}(h',k')$ through
+$(h',k)$, using the transpose for the second comparison.
+The fraction of failures is at most $(2\cdot402+2\cdot40)/A$.
+Averaging over the last pair gives a centre $b_{t,u}\in G$ with
+\begin{equation}\label{eq:cluster}
+ \Delta(Z_{t,u}(h,k)-b_{t,u})\le d_0:=2v(m,V)
+ \quad\text{except at most }884p^2/A\text{ times}.
 \end{equation}
-For $s>2$ assume $\mathcal M_{s-1}$. The exponent is independent of the requested hole tolerance. The conclusion persists when $|v|\le K^{O(1)}w$ by scaling first, with polynomial losses depending on that exponent.
+The lists are independent of $t,u$. The centres and exceptional sets
+can depend on both. See \lean{Concentration}{concentration}{72}
+and \lean{MixedLists}{both_lists}{66}.
+
+Suppose $A>3\cdot884$. Splitting a rectangle in its first direction
+gives
+\[
+ Z_{t+1,u}(h,k)=Z_{t,u}(h,k)+Z_{1,u}(h+s_0t,k).
+\]
+The three estimates \eqref{eq:cluster} hold at some common base
+after the indicated translation, since their bad fractions sum to
+less than one. Thus the corresponding centres satisfy this addition
+law with error at most $3d_0$ in chord distance. The same argument
+applies in the other direction. Iteration first in $t$, then in $u$
+for $b_{1,u}$, gives, with $\beta=b_{1,1}$ when $V\ge1$,
+\begin{equation}\label{eq:linear-centre}
+ \Delta(Z_{t,u}(h,k)-tu\beta)
+      \le(1+3t+3tu)d_0
+\end{equation}
+with the same exceptional count as in \eqref{eq:cluster}. For a zero
+side the mixed difference vanishes, and when $V=0$ take $\beta=0$.
+This use of \lean{ClusterAdd}{cluster_add}{9} and
+\lean{BoxLinear}{box_linear}{54} avoids a union over all side lengths.
+
+\subsection{Dilation by a cube return}
+
+\begin{lemma}\label{lem:rect}
+Let $M\ge1$ and $A>3\cdot884$ be integers. For at most $n$
+completed pairs as above, any nonnegative integer $U$ and
+$\varepsilon>0$, one positive integer $s$ satisfies, for every
+pair and every $0\le t,u\le U$,
+\[
+  \Delta\big(s\partial_{st,su}R(h,k)\big)\le\varepsilon
+  \quad\text{outside at most }884p^2/A\text{ base pairs}.
+\]
+The bound $s\le B_{\rm rect}(M,A,n,U,\varepsilon)$ is given by
+\begin{align*}
+ \eta&=\sigma_*(\varepsilon/2,U^2),&
+ r_0&=\mathcal H(n,\eta),& V&=r_0U,\\
+ a&=r_0(1+3V+3V^2),&
+ \xi&=\sigma_*(\varepsilon/4,2aV),&
+ B&=\mathcal H(16nM^2,\xi),\\
+ H&=h_*(\varepsilon/4,2a(B^2V+2B)),&&&
+ B_{\rm rect}&=r_0B H^{2nP(M,A)} .
+\end{align*}
 \end{lemma}
-\begin{proof}
-For $s=2$ order the Fourier magnitudes $a_j$ decreasingly. For $1\le j\le J=\lceil K^{10A+10}(1+\|w\|_\infty)^6\rceil$, there is a progression of length at least $p^{1/(4j+4)}$ starting at zero on which the first $j$ characters are all within $1/2$ of one. Use simultaneous Dirichlet with denominator at most $p^{1/2}$. Convolving with its uniform probability measure and using Parseval gives $ja_j^2\le(K+j)^{o(1)}$ by admissibility, uniformly. The tail $\sum_{j>J}a_j^4$ is at most $a_J^2\|w\|_\infty^2$. Summing the bound $j^{-2}(K+j)^{o(1)}$ from $\lceil K^{6A+6}\rceil$ to $J$ proves the assertion by \eqref{cube}.
 
-For $s=3,4$ use Lemma~\ref{level} and \eqref{tail} to discard $F<K^{-C_1}$ with negligible fourth moment, taking $C_1$ sufficiently large. Discard bases where $Y_{K^{-C_1}}$ or $C_w$ exceeds a sufficiently large fixed power of $K$. Their contribution is negligible by $F\le C_w^2$, the weak $L^2$ estimate for $Y$, and \eqref{moment} (use H\"older with exponents $3/2,6,6$ on $Y,C_w^2,$ and the exceptional indicator). The remaining graph has polynomially bounded multiplicity and polynomially large measure. Apply the extraction argument in the proof of Lemma~\ref{level} and completion, choosing phases of $c$ to sum the absolute values of the selected Fourier coefficients. Negating the graph if necessary preserves all bounds.
+\begin{proof}
+Take the union of both orientations of all lists $D$. Choose
+$q\le H^{2nP(M,A)}$ by the simultaneous character estimate with
+$\delta=32/H$. Now all lists $W(q)$ are known and together have at
+most $16nM^2$ entries. Apply the square return with tolerance $\xi$
+to get $m\le B$. This yields \eqref{eq:linear-centre} for every
+matrix with the same $s_0=mq$ and its own $\beta$
+(\lean{SimultaneousBoxes}{simultaneous_boxes}{20}).
+Apply the cube return to the at most $n$ values of $\beta$,
+obtaining $1\le r\le r_0$ with $\Delta(r^3\beta)\le\eta$.
+For $s=rs_0$ multiply \eqref{eq:linear-centre} at $(rt,ru)$
+by $r$ in the phase. The centre becomes $r^3tu\beta$ and the
+total error is bounded by
+\[
+     2a\big(V\xi+(B^2V+2B)32/H\big)+U^2\eta
+       \le\varepsilon/4+\varepsilon/4+\varepsilon/2 .
+\]
+The exception bound is used only at $(rt,ru)$. These are
+\lean{BoxDilation}{box_dilation}{8}, \lean{BoxBudget}{dilation_budget}{13}
+and \lean{RateMixed}{rate_mixed_flattening}{20}. The two step bounds
+are \lean{RateBounds}{lineBound}{9} and \lean{RateBounds}{mixedBound}{14}.
 \end{proof}
 
-We give the joint approximation argument in detail because controlling a separate progression for each test would be insufficient. A random progression here is a distribution on long progressions $P$ such that the marginal law of a uniform point of $P$ differs from uniform on the ambient group by $o((\log p)^{-M})$ in total variation for every fixed $M$. The length lower bound is uniform over its support. We allow a composition of such choices in local coordinates. Write $\operatorname{av}_P$ for the inner uniform average and $\E_P$ for the outer expectation when $P$ is random.
+\section{Local averages and frequency graphs}\label{sec:local}
 
-\begin{proposition}[Simultaneous approximation, $\mathcal R_s$]\label{reg}
-Let $w\ge1$ be admissible. For a list of at most $K^a$ tests of order $s$ with $|v_\omega|\le w$ and any $A>0$, there is a random progression $P$ such that
-\begin{equation}\label{osc}
- \E_P\sum_j \inf_{b\in\mathbb C}
-    \operatorname{av}_P w|T_j-b|\le K^{-A}.
+For a positive integer $R$, let $\mathcal L_R$ be the class of real
+functions on the nonnegative integers of the form
+\begin{equation}\label{locform}
+ T(t)=\Re\,\E_{v,w\in[R]_0}
+        F(t+v)G_1(t+w)H(t+v+w)c(v,w).
 \end{equation}
-Here the infimum is taken separately for each test on each progression. The hole tolerance required is $K^{-B}$ for sufficiently large $B=B(A,a)$, independent of the exponent in the doubling bound. For $s>2$ assume $\mathcal M_{s-1}$ and $\mathcal R_{s-1}$.
+All four inputs are complex and bounded in modulus by one. The first
+three are defined on the nonnegative integers and $c$ on pairs of
+nonnegative integers. Only their restrictions to $[3R]_0$ and $[R]_0^2$
+matter for $t<R$. This is \lean{LocalForm}{LocalForm}{15}.
+In particular $|T(t)|\le 1$. The aim is to approximate several such
+functions, or averages of them, by constants on a common partition of
+$[\ell]_0$ when $R/2\le\ell\le R$.
+
+Two Fourier expansions will serve different purposes. The first, on
+a group of order $8R$, separates the shift $v$ and exposes a family
+of frequency graphs indexed by $w$. We will control these graphs by
+the same difference argument used for the graph tests. The second
+expansion, on a smaller group chosen using the desired length and
+accuracy, will allow a single subdivision to work for every function.
+
+Write $C_P=\Z/P\Z$ and $e_P(x)=\exp(2\pi i x/P)$ for any positive
+modulus $P$. For
+$A\colon C_P\to\C$ put
+$\widehat A(\xi)=\E_y A(y)e_P(-y\xi)$. In particular
+$\sum_\xi|\widehat A(\xi)|^2=\E_y|A(y)|^2$.
+Inverting $A$ in the following average gives
+\begin{equation}\label{eq:local-correlation}
+ \E_y A(t+y)B(y)
+ =\sum_{\xi\in C_P}\widehat A(\xi)\widehat B(-\xi)e_P(t\xi).
+\end{equation}
+The sign on the second coefficient comes from the absence of a
+conjugation on $B$ (\lean{CorrelationSeries}{correlation_expansion}{15}).
+When $A,B$ are bounded by one, the sum of absolute values of the
+coefficients on the right is at most one by Cauchy--Schwarz.
+
+\subsection{The large coefficients of a complex slice}
+
+Take $0<\eta\le1$ and $\sigma>0$. We will use the integers $J,U,K$
+and the positive reals $\rho,C$ given by
+\begin{equation}\label{eq:local-ranks}
+ \begin{aligned}
+ J&=\lceil\eta^{-2}\rceil,&
+ \rho&=\eta^2\sigma/16,& U&=\lceil\rho^{-1}\rceil,\\
+ C&=\frac{2^{90}}{\eta^{70}\sigma^7},&
+ K&=\left\lceil
+       \big((\rho^{-1}+1)^2(C/\rho)^4\big)^4
+      \right\rceil+1 .
+ \end{aligned}
+\end{equation}
+Here $J$ counts the available positions in each list of large
+coefficients. The bounds $U$ and $K$ apply separately at each position
+(\lean{PadSlice}{modes}{19}, \lean{LinePieces}{rankCount}{13} and
+\lean{LinePieces}{rankCost}{14}).
+
+\begin{lemma}\label{lem:local-pieces}
+Let $F,H\colon C_P\to\C$ be bounded by one and write
+$A_w(y)=F(y)H(y+w)$. Suppose $D\subseteq C_P$ and $r\colon C_P\to C_P$
+satisfy $|\widehat A_w(r(w))|\ge\eta$ for $w\in D$.
+There is a disjoint decomposition
+\[
+ D=E_0\sqcup D_1\sqcup\cdots\sqcup D_U,\qquad |E_0|\le \sigma P,
+\]
+such that $r|_{D_j}$ extends to a $K$-controlled line $r_j$ on $C_P$
+for every $j$. Thus $|2\Gamma_{r_j}-2\Gamma_{r_j}|\le KP$.
+\end{lemma}
+
+\begin{proof}
+First we verify the hypothesis needed for extraction on \emph{every}
+nonempty subset $E$ of the partial graph over $D$
+(\lean{ComplexExtraction}{complex_slice}{209}). Put $m=|E|$ and, for
+$z=(w,\xi)\in E$, set
+\[
+ V_z(y)=H(y+w)e_P(-y\xi),\qquad
+ b_z=\E_y F(y)V_z(y),\qquad
+ V(y)=\sum_{z\in E}\frac{|b_z|}{b_z}V_z(y).
+\]
+Since $|b_z|\ge\eta$, the multipliers are well-defined and have
+modulus one. Aligning the correlations before squaring yields
+\[
+ \eta^2m^2
+ \le\left|\E_y F(y)V(y)\right|^2
+ \le\E_y|V(y)|^2
+ \le\sum_{z,z'\in E}\left|\E_y V_z(y)\overline{V_{z'}(y)}\right|.
+\]
+For $z'=(w',\xi')$ translate $y$ by $w'$ in the last average.
+Its modulus is $\psi(z-z')$, where
+\[
+ \psi(a,b)=\left|\E_y\overline{H(y)}H(y+a)e_P(-yb)\right|.
+\]
+In fact the translation contributes only the unit factor
+$e_P(w'(\xi-\xi'))$. The conjugation in $\psi$ allows arbitrary
+complex phases in $H$.
+
+Let $\beta=\eta^2/2$ and $\Sigma=\{(a,b):\psi(a,b)\ge\beta\}$.
+For fixed $a$, Parseval gives $\sum_b\psi(a,b)^2\le1$, so that
+$|\Sigma|\le4P/\eta^4$. On the other hand
+$\psi\le\beta+\one_\Sigma$, whence at least $\beta m^2$ ordered pairs
+in $E^2$ have difference in $\Sigma$
+(\lean{ComplexExtraction}{CGram.correlation_pairs}{165}).
+Lemma~\ref{lem:differences} gives $X\subseteq E$ with
+\[
+ |X|\ge\eta^2m/8,\qquad
+ |X-X|\eta^{34}m^3
+ \le 2^9\cdot 4000000\cdot4^4 P^4\le 2^{40}P^4.
+\]
+Together with $|X+X||X|\le |X-X|^2$, this proves the same bounds
+as \eqref{eq:structured-slice}.
+
+Now suppose $m>\sigma P$. Applying \eqref{eq:slice-cost} with
+parameter $\sigma$ gives $|X|\ge\rho P$ and $|X+X|\le CP$.
+The first projection is injective
+on $X$. Apply Lemma~\ref{lem:extend-line} with density parameter
+$\rho^{-1}$ and doubling bound $C/\rho$. The resulting full graph
+has fourfold difference set of size at most
+$\big((\rho^{-1}+1)^2(C/\rho)^4\big)^4 P\le KP$.
+This application is \lean{LinePieces}{extract_line}{21}.
+
+Remove the first projection of $X$ and repeat on the graph over the
+remaining domain whenever it has more than $\sigma P$ points.
+Each removal accounts for at least $\rho P$ distinct points out of at
+most $P$. Thus $U$ positions suffice. Fill unused positions by empty
+sets and the zero line, whose fourfold difference set has size $P$.
+This proves the disjoint decomposition of \lean{LinePieces}{line_pieces}{63}.
+\end{proof}
+
+\subsection{Removing one shift}
+
+For functions $B,d\colon C_P\to\C$ bounded by one and a line
+$r\colon C_P\to C_P$, write
+\begin{equation}\label{eq:line-mean}
+ Y_{B,d,r}(t)=\E_{w\in C_P}B(t+w)d(w)e_P(t r(w)).
+\end{equation}
+This is \lean{LineCorrelation}{lineMean}{19}. An integer argument of
+$Y_{B,d,r}$ is reduced modulo $P$.
+
+\begin{proposition}\label{prop:local-family}
+Let $T_i\in\mathcal L_R$ for $i$ in a finite set $I$ with $|I|\le n$.
+Use \eqref{eq:local-ranks} and put $W=64JU$.
+On $C_{8R}$ there is a family $(Y_j)_{j\in\mathcal J}$ of at most
+$nJU$ expressions \eqref{eq:line-mean} with $K$-controlled lines,
+and there are scalars $a_{ij}$ with $\sum_j|a_{ij}|\le W$, such that
+for every $R/2\le\ell\le R$ and every $i$,
+\begin{equation}\label{eq:local-loss}
+ \E_{t\in[\ell]_0}
+ \left|T_i(t)-\Re\sum_{j\in\mathcal J}a_{ij}Y_j(t)\right|
+ \le 1024(\eta+J\sigma).
+\end{equation}
 \end{proposition}
 
-For $s=2$ simultaneous Dirichlet gives a common long progression step with phase oscillations $\le K^{-A-a-2}$ on every translate of a common long interval in that step. Take a uniform translate. We prove the higher steps after two observations.
-
-\paragraph{Bounded functions controlled by the preceding norm.}
-Suppose $\mathcal R_j$ and detection at order $j$ hold. If a polynomial list of functions $H_i$ on a prime group satisfy
-\begin{equation}\label{dual}
- \|H_i\|_\infty\le K^C,\qquad
- |\E H_i\overline r|\le K^C\U rj\quad\text{for all }r ,
-\end{equation}
-they can be simultaneously approximated on random progressions in unweighted mean square to any inverse polynomial error. Here and below assertions about any such error apply to the sum over the list. To prove this rescale to bounds one. Starting with $g=0$ for one $H$, let $r=H-g$. If $\E |r|^2>\eta$ then either $\Re\E H\overline r>\eta/2$ or $\Re\E g\overline r<-\eta/2$. In the first case detection gives a bounded-input test correlating with $r$ by at least $\eta^{O(1)}$ when $\eta$ is a fixed inverse power of $K$. In the second use $-g$. Take a unit phase and conjugate as needed to make the real correlation positive. Update $g$ by adding the chosen function times a fixed lower bound $\rho$ for this correlation, then project pointwise to the closed unit disk. The squared distance decreases by at least $\rho^2$, since the directions have supremum at most one. After polynomially many steps the residual is small in $L^2$. Updates using $-g$ are contractions since one may take $0<\rho<1$. All other updates propagate pointwise errors in the test values by at most their sum. Apply $\mathcal R_j$ with weight $1$ to the complete list of tests used, to arbitrarily high polynomial accuracy. Disk projection is nonexpansive, and the final functions are bounded, so the resulting $L^1$ errors also suffice for mean square. Uniform sampling controls the original residual. The number of updates is bounded before specifying the hole tolerance, as required.
-
-\paragraph{Local expressions.}
-For $d=1,2$ consider on a prime group functions
-\begin{equation}\label{localexpr}
- H(t)=\E_{\boldsymbol u} c(\boldsymbol u)
-       \prod_{\omega\ne0} v_\omega(t+\omega\cdot\boldsymbol u),\qquad |c|\le1 .
-\end{equation}
-We also allow averages of these expressions with bounded total coefficient mass and different inputs, uniformly dominated by admissible weights. For $1$-bounded inputs these functions have dual bound \eqref{dual} at $j=d+1$, up to the total mass. At target $t$ first eliminate $c$ by shifting $t$ alone, then use the vertex classes from \eqref{moment}. We need two further facts.
-
-First, replacing each leg by its $\mathcal M_{d+1}$ model to accuracy $K^{-B}$ changes $H$ in mean square with any admissible weight $w'$ by at most $K^{-B+o(1)}$. Expand $\E_t w'(t)|H-H'|^2$ using two independent sets of shifts. For the target $t$ use the same classes simultaneously in the two copies. For target $t+u_1$ shift $u_1$ to remove the other copy, the weight, and $t+u_2$ if present. Shift $t$ to remove the coefficient in the target copy, and, if $d=2$, shift $(u_1,u_2)$ by $(a,-a)$ to remove $t+u_1+u_2$. This last direction changes the target by $a$. Interchange the two indices for target $t+u_2$. For target $t+u_1+u_2$ shift $u_1$, $u_2$, and $t$ to remove respectively the other copy together with the weight and $t+u_2$, then $t+u_1$, then the coefficient. Thus the telescoping estimate applies to each expanded product. Equivalently replace all the unbounded inputs in the square, including the weight, by their bounded models. The resulting difference is zero. Model inputs already present are left fixed and cost $K^{o(1)}$. These estimates are uniform over the averaging indices.
-
-Second, a bounded-input expression of this form restricts to any progression $t=t_0+by$ of long length $J$ as a bounded-mass average of expressions of the same form in a new prime group of size between $20J$ and $40J$, on $y\in[J]$. Indeed insert $\boldsymbol u=\boldsymbol u_0+b\boldsymbol z$ with $\boldsymbol u_0$ uniform in the parent and $\boldsymbol z$ uniform on $[J]^d$. For each $\boldsymbol u_0$ the coefficient depends just on $\boldsymbol z$, the inputs are reparametrized translates, and the normalization change in zero extending is bounded by $40^d$. For $J$ comparable to the parent size one can first split into a bounded number of shorter progressions or use periodic copies on the required integer intervals. Consequently for any admissible weight $w'$ and bounded-input model $H'$ with input bounds $K^{o(1)}$, for every $|b_0|\le K^{o(1)}$ and fixed $B$ we have on such a progression
-\begin{equation}\label{wtransfer}
- \operatorname{av}_P w'|H'-b_0|^2
- \le K^{o(1)}\operatorname{av}_P |H'-b_0|^2+K^{-B+o(1)} .
-\end{equation}
-Use $\mathcal M_{d+1}$ on the zero extended weight (including the interval cutoff), and the dual bound for the square, which follows from the target $t$ argument with two copies. To use the supremum of the weight model on the interval only, the test for the square on the new group must vanish off $[J]$. This cutoff can be implemented with a small boundary loss as described next.
-
-\paragraph{Interval cutoff.}
-In \eqref{wtransfer} majorize the interval by a function in $[0,1]$ supported on its enlargement by at most $J K^{-B-3}$ on either side. Use the convolution of a slightly enlarged interval with the uniform measure on a symmetric interval of half that width. Its Fourier $\ell^1$ norm is at most $O(K^{(B+3)/2})$ by Parseval and Cauchy--Schwarz. Multiplication by a character preserves the dual bound (modulation preserves $U^j$ for $j\ge2$). Take model accuracy $K^{-3B-10}$ and bound the extra strip by the suprema. This proves \eqref{wtransfer}. All restricted weights are admissible by localization.
-
-\begin{proof}[Proof of Proposition~\ref{reg} for $d=1,2$]
-For convenience in composing progressions we allow the distribution of a uniform point to differ from uniform by $o((\log p)^{-M})$ in total variation for every fixed $M$. This makes no difference to any use of the assertion, including the preceding bounded approximation argument. Alternatively retain a subprobability distribution with this much missing mass. All functions being integrated have supremum at most $(\log p)^{O(1)}$.
-
-Use Lemma~\ref{lf} for the whole list with error $K^{-D}$, where $D$ can be taken arbitrarily large depending only on $A,a$. Write $T_j$ as an average over bases $\bb$ of its restrictions to $\hh=\bb+q\ttt$, $\ttt\in[L]^d$, with the same integrand as in \eqref{test}. Each such restricted average is bounded by $K^{o(1)}$ uniformly in $x$ by \eqref{star}. Sample $\lceil K^{D/2}\rceil$ independent bases with replacement. The expected sum of squared $L^2(w)$ errors of the empirical means is $\le K^{a-D/2+o(1)}$ by variance. Delete the marked entries from the sampled averages. The expected sum of $L^1(w)$ errors of this deletion is $\le K^{a-D/2+o(1)}$, by Cauchy--Schwarz using the proportion marked and \eqref{moment} with $m=2$, since $\hh$ was marginally uniform before the deletion. Fix a sample meeting both bounds up to a constant. By Cauchy--Schwarz the sum of the sampling errors in $L^1(w)$ is at most $K^{a-D/4+o(1)}$. Thus $D>4(A+a+3)$ suffices for both errors.
-
-Choose the single $n$ from Lemma~\ref{lf} for the sampled bases. Replace the average on each $[L]^d$ by the average with $\ttt=\boldsymbol z+n\boldsymbol v$, $\boldsymbol z$ uniform on $[L]^d$, $\boldsymbol v$ uniform on $[R]^d$, taking zero outside the original box. The coefficient density relative to the old uniform measure is one except on boundary strips of relative width $nR/L$, and lies between zero and one there. The loss is $O(K^{-D+o(1)})$ per test uniformly in $x$. To see this use \eqref{star} on strips with the affected interval extended to length $\lceil LK^{-D}\rceil$. For unequal side lengths split the longer sides into intervals of comparable length. The resulting intervals are still long. Subboxes meeting the exterior may also be discarded at that cost using \eqref{star} on the $\boldsymbol v$ boxes.
-
-Put $Q=qn$ and take $x=x_0+Qt$ for $x_0$ uniform in $G$ and $t$ uniform on $[R]$. For fixed sample, $\boldsymbol z$ and test, the phase $e_p(\lambda(\hh)x)$ equals
+\begin{proof}
+Fix one form $T$ in \eqref{locform} and set $P=8R$. Read $F,G_1,H$
+on $C_P$ at the canonical representatives. Define $c_w(v)=c(v,w)$
+when both representatives are less than $R$, and set it to zero
+otherwise. With $A_w(y)=F(y)H(y+w)$ as above, put
 \[
- e_p(\lambda(\hh)x_0)e(\theta t)+O(K^{-D})
+ Z(t)=\E_{w\in C_P}G_1(t+w)\E_{v\in C_P} A_w(t+v)c_w(v).
 \]
-on the surviving domain, for a single $\theta$ by Lemma~\ref{lf}. The error is again harmless by \eqref{star}. Absorb $e(\theta t)$ into the leg $t+v_1$ and the coefficient via $e(\theta(t+v_1))e(-\theta v_1)$. Now, for each fixed $x_0$, the resulting tests on $[R]$ are averages of expressions \eqref{localexpr} in a prime group of size between $20R$ and $40R$. The coefficient includes the cutoffs, with normalization loss at most $40^d$, and all the translated inputs are admissibly dominated. Real phases on integer intervals in this construction are assigned before extending by zero.
+For $0\le t<R$ all the arguments on the support of $c_w$ lie below
+$3R$. Only the averaging denominators have changed, so
+$T(t)=64\Re Z(t)$ (\lean{LocalPadding}{local_padding}{15}).
 
-For these local expressions replace all inputs by bounded models as above. The $L^2$ error against the restricted weight $w(x_0+Qt)$ on $[R]$ is smaller than any prescribed inverse power, choosing the accuracy accordingly. The bounded expressions satisfy \eqref{dual} at $j=s-1$ with polynomial bounds. Use the bounded approximation argument with $\mathcal R_{s-1}$ to approximate them jointly by constants on random long progressions in the local group. Restrict the sampled points to $[R]$ and split the corresponding progressions into ordinary subprogressions in $[R]$ by the localization argument, subdividing the parameter chains and cutting at wraps. Weight each piece by the proportion of points it contains. The discarded mass is smaller than every inverse power of $\log p$, since the original lengths are long. Conditioning on $[R]$ costs only a bounded factor. Thus uniform sampling in $[R]$ is preserved to the stated precision. Unweighted mean square errors remain as small as desired, since constants can be retained on subpieces. We may choose the constants bounded by the suprema of the local bounded expressions. Apply \eqref{wtransfer} on each piece to obtain weighted mean square approximation there. Cauchy--Schwarz and the previous errors prove \eqref{osc}, since the image of each ordinary subprogression under $t\mapsto x_0+Qt$ is a long progression in $G$. Averaging over $x_0$ completes the proof.
+Apply \eqref{eq:local-correlation} to the inner average for each
+$w$. Retain exactly those frequencies for which
+$|\widehat A_w(\xi)|\ge\eta$. There are at most $J$ by Parseval.
+If $D_w(t)$ denotes the discarded series, orthogonality gives
+\[
+ \E_{t\in C_P}|D_w(t)|^2
+ =\sum_{|\widehat A_w(\xi)|<\eta}
+     |\widehat A_w(\xi)|^2|\widehat c_w(-\xi)|^2
+ \le\eta^2\sum_\xi|\widehat c_w(-\xi)|^2\le\eta^2 .
+\]
+This choice of truncation in \lean{TruncateSlice}{truncate_slice}{33}
+ensures that every retained frequency satisfies a condition involving
+only the common pair $F,H$.
+
+At each $w$ assign the retained frequencies to distinct positions
+$h\in[J]$, in any order. For an occupied position let $r_h(w)$ be its
+frequency and put
+$d_h(w)=\widehat A_w(r_h(w))\widehat c_w(-r_h(w))$.
+For unused positions set both entries to zero. Then $|d_h(w)|\le1$.
+Grouping by position, the retained expression is
+$\sum_{h=1}^J Y_{G_1,d_h,r_h}(t)$. Its difference from $Z$ is controlled
+by
+\[
+ \E_t\left|\E_w G_1(t+w)D_w(t)\right|^2
+ \le \E_{t,w}|D_w(t)|^2\le\eta^2
+\]
+on $C_P$ (\lean{PadSlice}{pad_rows}{80}).
+
+For fixed $h$ apply Lemma~\ref{lem:local-pieces} on the support of
+$d_h$. Replace $r_h$ on each piece by the corresponding full line
+and restrict $d_h$ to that piece, setting it to zero elsewhere.
+Summing the $U$ new expressions recovers the old contribution for
+every $w$ outside the exceptional set. At any $t$ the resulting
+error in the average over $w$ is at most $\sigma$
+(\lean{LineReplacement}{line_replacement}{55}). Hence the $JU$ expressions
+obtained for this form have sum $Z_*$ satisfying
+$\E_{t\in C_P}|Z(t)-Z_*(t)|\le\eta+J\sigma$, by Cauchy--Schwarz
+for the initial truncation and the triangle inequality for the $J$
+replacements (\lean{PaddedLines}{padded_lines}{40}).
+
+Restriction of a nonnegative average to $[\ell]_0$ costs at most
+$P/\ell\le16$. Multiplication by $64$ and passage to the real part
+give \eqref{eq:local-loss} for this form
+(\lean{LocalLines}{local_lines}{34}). Finally take the disjoint union of
+the lists for all $i$, assigning $a_{ij}=64$ on the list belonging
+to $i$ and $a_{ij}=0$ on all other lists. This gives
+$\sum_j|a_{ij}|=64JU$ independently of $|I|$,
+as in \lean{LocalFamily}{local_family}{20}.
 \end{proof}
 
-\section{Constructing the bounded models}\label{construct}
-We now prove $\mathcal M_s$ at each step. For $s=2$ use character detection and the elementary simultaneous approximation. For $s=3,4$ first apply the level estimate and detection, then $\mathcal R_s$ using the previous step. The preceding proof of $\mathcal R_s$ only needs lower-order detection and joint approximation and the lower-order model assertion.
 
-Suppose \eqref{model} fails with the supremum bound $K^\eta$ for a fixed $\eta>0$, which we may assume $\le1$. Enlarge $w$ by one. For each $g$ with $|g|\le K^\eta$, apply detection to $v-g$, dominated by $2Kw$. There is a test with legs bounded by $w$ and
+\section{A common partition for local averages}\label{sec:local-fit}
+
+We first treat the sums occurring on the left of \eqref{eq:local-loss}.
+There will be two choices of step. The first depends on the frequency
+graphs and is valid at every starting point. The second may depend on
+the particular block of the first partition.
+
+\begin{lemma}[Approximation of sums of lines]\label{lem:local-line-fit}
+On $C_P$ take at most $k$ expressions $Y_j$ as in
+\eqref{eq:line-mean} with $K$-controlled lines. Suppose
 \[
- \Re \E(v-g)T\ge \rho=K^{-C}
+ V_i(t)=\Re\sum_j a_{ij}Y_j(t),\qquad
+ \sum_j|a_{ij}|\le W,\qquad i\in I,\quad |I|\le n,
 \]
-after changing phase. The exponent is independent of the requested hole tolerance. The tests have supremum $\le K^{o(1)}$ by \eqref{star} or the character definition. By finite-dimensional minimax there is a convex combination $T_*$ of the tests with this lower bound simultaneously for all $g$. For instance first take a finite subcover of the compact disk product using the strict lower bound $\rho/2$, and use the finite minimax theorem with a compact convex opponent, losing a factor two. Sampling $K^{2C+10}$ terms (rounded up) approximates $T_*$ in $L^1(w)$ to error $\le K^{-C-2}$ by the variance estimate. Thus the empirical mean $T'$ satisfies
+where $W\ge0$. Let $M,L,H$ be positive integers, $\alpha,\delta>0$
+and $d\ge0$. Suppose
+\begin{equation}\label{eq:local-scales}
+ \begin{gathered}
+ 16\alpha W\le d^2,\qquad H\ge16L,\qquad
+ H^{\lceil n(4W/\alpha)\rceil}L\le M,\\
+ M B_{\rm line}(K,k,M,\delta)\le\ell .
+ \end{gathered}
+\end{equation}
+Then
 \[
- \Re \E vT'-K^\eta\E |T'|\ge \rho/4
+ \Fit\!\left([\ell]_0,V;L,\,
+            2MW\delta+d+4W\frac{32L}{H}\right)
 \]
-by taking $g$ pointwise optimal. But apply $\mathcal R_s$ to the sampled list with error $K^{-C-4}$, choosing the hole tolerance in advance according to this sample size and error. On each resulting progression approximate $T'$ by a constant $b_P$ (one can keep $|b_P|\le K^{o(1)}$). We have
+holds. This is \lean{RateLocal}{rate_lines_fit}{22}.
+\end{lemma}
+
+\begin{proof}
+Apply Lemma~\ref{lem:line} to all the $r_j$ in the list. We get a
+positive integer $q\le B_{\rm line}(K,k,M,\delta)$ such that
+\begin{equation}\label{eq:local-line-phase}
+ \left|e_P\big(q(r_j(b+qu)-r_j(b))\big)-1\right|\le\delta
+ \qquad (b\in C_P,\ 0\le u<M)
+\end{equation}
+simultaneously for all $j$. Since $qM\le\ell$, subdivide $[\ell]_0$
+at step $q$ into blocks $x+q[m]_0$ with $M\le m\le2M$.
+Fix one block, writing its parameter as $z\in[m]_0$.
+
+\paragraph{A common Fourier expansion on the block.}
+Consider one summand $Y=Y_{B,c,r}$. For each $u\in[M]_0$ the map
+$b\mapsto b+qu$ permutes $C_P$, even if $q$ is a zero divisor modulo
+$P$. Thus we may evaluate $Y(x+qz)$ by setting $w=b+qu$ and averaging
+independently over $b$ and $u$. In the phase
 \[
- \Re\, b_P\operatorname{av}_P v
- \le |b_P|\operatorname{av}_P w\le |b_P|K^\eta
+ e_P\big(xr(b+qu)\big)e_P\big(qz r(b+qu)\big)
 \]
-eventually, by admissibility. Averaging this inequality and allowing the approximation errors contradicts the preceding lower bound. This proves existence for every fixed $\eta$, hence the $K^{o(1)}$ version by choosing $\eta\downarrow0$ sufficiently slowly.
+replace $r(b+qu)$ by $r(b)$ in the second factor alone. By
+\eqref{eq:local-line-phase} and $|\lambda^z-1|\le z|\lambda-1|$
+for $|\lambda|=1$, this costs at most $z\delta$. Define
+\[
+ \begin{aligned}
+ A_b(i)&=B(x+b+qi)e_P(qi r(b)),\\
+ D_b(u)&=c(b+qu)e_P\big(xr(b+qu)-qu r(b)\big).
+ \end{aligned}
+\]
+The two new factors are bounded by one. The terms involving $qu r(b)$
+cancel in their product, giving
+\[
+ \left|Y(x+qz)-
+     \E_{b\in C_P}\E_{u\in[M]_0} A_b(z+u)D_b(u)\right|\le z\delta
+\]
+as in \lean{LineCorrelation}{line_correlation}{22}.
+
+Pass now to $C_{4M}$. On this group let $A'_b$ read $A_b$ at
+canonical representatives and let $D'_b$ extend $D_b|_{[M]_0}$ by
+zero. Since $z+u<3M$ on the relevant support,
+\[
+ \E_{u\in[M]_0} A_b(z+u)D_b(u)
+ =4\E_{y\in C_{4M}} A'_b(z+y)D'_b(y)
+\]
+by \lean{ShortCorrelation}{pad_correlation}{14}.
+Use \eqref{eq:local-correlation} on this group. Averaging the
+coefficients over $b$ gives
+\[
+ \lambda_\xi=4\E_b\widehat {A'_b}(\xi)\widehat {D'_b}(-\xi),\qquad
+ \sum_{\xi\in C_{4M}}|\lambda_\xi|
+ \le4\E_b\sum_\xi
+      |\widehat {A'_b}(\xi)\widehat {D'_b}(-\xi)|\le4 .
+\]
+Thus $Y(x+qz)$ is within $z\delta$ of the series with coefficients
+$\lambda_\xi$ (\lean{LineSeries}{line_series}{16}). Both the basis and
+the bound on the coefficient sum are independent of $P$.
+
+For each $i$ combine these series with weights $a_{ij}$ to obtain
+\begin{equation}\label{eq:local-series}
+ \begin{aligned}
+ S_i(z)&=\sum_{\xi\in C_{4M}}c_{i,\xi}e_{4M}(z\xi),&
+ \sum_\xi|c_{i,\xi}|&\le4W,\\
+ \big|V_i(x+qz)-\Re S_i(z)\big|&\le2MW\delta
+ &&(z\in[m]_0).
+ \end{aligned}
+\end{equation}
+Both assertions follow by the triangle inequality
+(\lean{LineCombination}{line_combination}{14}).
+
+\paragraph{One further step for all the series.}
+Write $S_i=S_i^++S_i^-$, retaining in $S_i^+$ exactly the
+coefficients of modulus at least $\alpha$. Let $\Omega$ be the
+union of the retained frequency sets over all $i$. By
+\eqref{eq:local-series}, $|\Omega|\le n(4W/\alpha)$
+(\lean{JointSpectrum}{joint_card}{16}). For each $i$ separately,
+\[
+ \E_{z\in C_{4M}}|S_i^-(z)|^2
+   =\sum_{|c_{i,\xi}|<\alpha}|c_{i,\xi}|^2\le4\alpha W .
+\]
+Since $[m]_0$ occupies at least a quarter of $C_{4M}$,
+\begin{equation}\label{eq:local-tail}
+ \left(\E_{z\in[m]_0}|S_i^-(z)|\right)^2
+ \le \frac{4M}{m}\E_{z\in C_{4M}}|S_i^-(z)|^2
+ \le16\alpha W\le d^2 .
+\end{equation}
+This is the restriction estimate in \lean{APFourier}{range_discard}{27}.
+
+Divide the unit cube in $|\Omega|$ dimensions into $H^{|\Omega|}$
+equal boxes. Among the multiples numbered $0,\ldots,H^{|\Omega|}$
+of $(\xi/(4M))_{\xi\in\Omega}$ modulo one, two lie in the same box.
+Their index difference gives a positive integer $s\le H^{|\Omega|}$
+for which $s\xi/(4M)$ is within $1/H$ of an integer for each
+$\xi\in\Omega$. If $\Omega$ is empty take $s=1$. In either case
+$sL\le M\le m$ by \eqref{eq:local-scales}. Subdivide $[m]_0$ at
+step $s$ into progressions of lengths between $L$ and $2L$.
+
+For a child starting at $z_0$, every point $z$ in the child satisfies
+\[
+ \left|e_{4M}(z\xi)-e_{4M}(z_0\xi)\right|\le32L/H
+ \qquad(\xi\in\Omega).
+\]
+Indeed $(z-z_0)\xi/(4M)$ is within $2L/H$ of an integer, and the
+corresponding angle has modulus at most $16L/H\le1$ after reduction.
+The bound follows from $|\exp(iu)-1|\le2|u|$ for $|u|\le1$
+(\lean{Phase}{phase_variation}{14}). On this child use the constant
+$\Re S_i^+(z_0)$ for test $i$. The pointwise error for the full
+series is bounded by
+\[
+ |S_i^-(z)|+4W\frac{32L}{H}.
+\]
+Summing over the disjoint children counts every term of
+\eqref{eq:local-tail} once. The mean error for $\Re S_i$ on the
+block is therefore at most $d+4W(32L/H)$
+(\lean{APFourier}{series_fit}{48}).
+
+Finally add the pointwise loss from \eqref{eq:local-series} and
+transport the children by $z\mapsto x+qz$. They have positive step
+$qs$, and the map preserves their lengths and error sums. Joining
+these partitions over the first blocks adds the error bounds with
+weights $m/\ell$ summing to one (\lean{APMap}{APFit.map}{12} and
+\lean{APGlue}{APFit.glue}{13}). This proves the lemma.
+\end{proof}
+
+\subsection{Thresholds and finite mixtures}
+
+We now set the parameters for $n$ local forms, target length $L\ge1$
+and error $\varepsilon>0$. First take
+\begin{equation}\label{eq:local-params}
+ \eta=\frac{\varepsilon}{8192+\varepsilon},\qquad
+ J=\lceil\eta^{-2}\rceil,\qquad
+ \sigma=\frac{\varepsilon}{8192(J+1)} .
+\end{equation}
+With $U,K$ as in \eqref{eq:local-ranks}, put
+\begin{equation}\label{eq:local-params-two}
+ \begin{aligned}
+ W&=64JU,& k&=nJU,& d&=\varepsilon/4,\\
+ \alpha&=\frac{d^2}{16(W+1)},&
+ H&=16L+\left\lceil\frac{128WL}{d}\right\rceil,\\
+ M&=H^{\lceil n(4W/\alpha)\rceil}L,&
+ \delta&=\frac{d}{2MW+1}.
+ \end{aligned}
+\end{equation}
+Define the threshold
+\begin{equation}\label{eq:local-bound}
+ B_{\rm loc}(n,L,\varepsilon)=M B_{\rm line}(K,k,M,\delta)
+\end{equation}
+as in \lean{RateLocalDefs}{localBound}{26}.
+
+\begin{corollary}\label{cor:local-single}
+For $R\ge1$, $R/2\le\ell\le R$ and $\ell\ge B_{\rm loc}(n,L,\varepsilon)$,
+any family $T=(T_i)_{i\in I}$ in $\mathcal L_R$ with $|I|\le n$
+satisfies $\Fit([\ell]_0,T;L,\varepsilon)$.
+\end{corollary}
+
+\begin{proof}
+Proposition~\ref{prop:local-family} and
+Lemma~\ref{lem:local-line-fit} together give the error
+\[
+ 1024(\eta+J\sigma)+2MW\delta+d+4W\frac{32L}{H}
+\]
+by the triangle inequality on $[\ell]_0$
+(\lean{RateLocal}{rate_local_fit_at}{60}).
+Indeed $16\alpha W\le d^2$ and the remaining conditions in
+\eqref{eq:local-scales} hold by construction.
+Both $\eta$ and $J\sigma$ are at most $\varepsilon/8192$, so the
+first term is at most $d$. The choices of $\delta$ and $H$ bound
+the second and last terms by $d$ each. The total is at most
+$4d=\varepsilon$ (\lean{RateLocal}{rate_local_fit}{88}).
+\end{proof}
+
+Taking all constituents of a mixture at once in this corollary
+would bring their number into the exponent defining $M$. A short
+sample suffices because the required error is a mean over the
+interval. Put
+\begin{equation}\label{eq:mix-bound}
+ a=\left\lceil\frac{5}{(\varepsilon/2)^2}\right\rceil,\qquad
+ B_{\rm mix}(n,L,\varepsilon)=B_{\rm loc}(na,L,\varepsilon/2).
+\end{equation}
+This is \lean{RateLocalDefs}{mixtureBound}{32}.
+
+\begin{theorem}[Partitions for local averages]\label{thm:mixture}
+Let $n\ge0$, $L,R\ge1$ be integers and let $\varepsilon>0$. Suppose
+$|I|\le n$, $A$ is a nonempty finite set, and $T_{i,b}\in\mathcal L_R$
+for $i\in I$ and $b\in A$. Write $T_i(t)=\E_{b\in A}T_{i,b}(t)$.
+If $R/2\le\ell\le R$ and $\ell\ge B_{\rm mix}(n,L,\varepsilon)$, then
+\[
+ \Fit([\ell]_0,T;L,\varepsilon).
+\]
+For $S\ge128$ and $n,\varepsilon^{-1}\le S^{O(1)}$, the threshold
+satisfies
+\[
+ B_{\rm mix}(n,L,\varepsilon)\le (SL)^{S^{O(1)}},
+\]
+uniformly in $R$ and $|A|$.
+\end{theorem}
+
+\begin{proof}
+Fix $i$ and centre the functions by
+$C_b(t)=T_{i,b}(t)-T_i(t)$. They have modulus at most two and mean
+zero over $b$ for each $t$. If $D(t)$ is the sum of the centred
+functions chosen so far, then
+\[
+ \E_b\E_{t\in[\ell]_0}(D(t)+C_b(t))^2
+ \le\E_{t\in[\ell]_0}D(t)^2+4.
+\]
+At each stage choose a $b$ attaining at most this average, allowing
+repetitions. After $a$ choices $b_{i,j}$, division by $a^2$ gives
+mean square error at most $4/a$, hence at most the $5/a$ used in
+\lean{APSample}{sample_local}{27}. Cauchy--Schwarz gives
+\[
+ \E_{t\in[\ell]_0}
+ \left|T_i(t)-\E_{j\in[a]}T_{i,b_{i,j}}(t)\right|
+ \le\sqrt{5/a}\le\varepsilon/2 .
+\]
+The choices may depend on $i$. Apply Corollary~\ref{cor:local-single}
+to the family indexed by $I\times[a]$ with error $\varepsilon/2$.
+Average the resulting constants over $j$ on each child. By the
+triangle inequality the mean error for each sample average is at most
+$\varepsilon/2$ on the original interval. Adding its sampling error
+proves the partition assertion of \lean{RateLocal}{rate_mixture_fit}{135}.
+
+For the growth bound, $a$ is polynomial in $S$, so it suffices to
+bound \eqref{eq:local-bound} for polynomial $n$ and $\varepsilon^{-1}$.
+We have $\eta^{-1}=1+8192/\varepsilon$ and
+$\sigma^{-1}=8192(J+1)/\varepsilon$. Thus $J,\rho^{-1},U,C,K,k,W$
+are all bounded by fixed powers of $S$. The same holds for
+$\alpha^{-1}$ and the exponent $\lceil n(4W/\alpha)\rceil$.
+Consequently $H\le LS^{O(1)}$ and both $M$ and
+$\delta^{-1}=(2MW+1)/d$ are at most $(SL)^{S^{O(1)}}$.
+The growth estimate for $B_{\rm line}$ in Lemma~\ref{lem:line}
+now applies with the polynomial bounds on $K,k$. Multiplication by
+$M$ preserves the asserted bound. This proves the estimates of
+\lean{CostLocal}{Cost.local_bound}{68} and \lean{CostLocal}{Cost.mixture}{93}.
+\end{proof}
+
+\section{Localising the graph averages}\label{sec:boxes}
+
+We now combine the rectangle estimate with the result for mixtures.
+The order of choices matters. The number of sampled bases determines
+a bound for a second step. We choose the large box using that bound,
+before finding either step or choosing any bases.
+
+\subsection{The threshold}
+
+Let $S\ge128$, $L\ge1$ and $\varepsilon>0$. For a list of at most
+$n$ graph tests put
+\begin{align*}
+ J&=\lceil 2/\varepsilon\rceil+1,\qquad
+ k=16(2J)^2,\qquad n'=nk,\qquad \delta=\varepsilon/(10k),\\
+ K&=\lceil 5n'/\delta^2\rceil+1,\qquad
+ A=128(2J)^2+3\cdot884+\lceil 5n'\cdot894/\delta\rceil+1 .
+\end{align*}
+Here $k$ counts the terms per test in Theorem~\ref{thm:completion}
+and $K$ counts the sampled bases. With $M=\mathcal L(S,J,A)$ as
+in \eqref{eq:linecost}, put
+\begin{align}
+ m&=B_{\rm mix}(n',L,\delta)+1,\qquad U=2m,\qquad
+           \gamma=\delta/U, \notag\\
+ C_0&=B_{\rm line}(M,2n'K,U,\gamma/3),\qquad
+ D=\left\lceil6C_0U/\delta\right\rceil+1,\notag\\
+ \rho&=\sigma_*(\gamma/3,C_0),\qquad
+ Q=B_{\rm rect}(M,A,n',D,\rho),\notag\\
+ \mathcal B(S,n,L,\varepsilon)&=Q+C_0 Qm+1+L+2 .\label{eq:graphbound}
+\end{align}
+These are the parameters of \lean{RateGraphDefs}{graphBound}{35} and
+\lean{RateBudget}{rate_ap_budget}{11}. In particular
+\begin{equation}\label{eq:boxbudget}
+ 5n'/K\le\delta^2,\quad 5n'\cdot894/A\le\delta,\quad
+ 6C_0U/D\le\delta,\quad 1/J+5k\delta\le\varepsilon .
+\end{equation}
+
+\begin{theorem}\label{thm:fit}
+Let $N<p$ with $p$ prime. If a progression $P\subseteq[N]$ has
+length $\ell\ge\mathcal B(S,n,L,\varepsilon)$, then
+$\Fit(P,T;L,\varepsilon)$ holds for every family of at most $n$
+graph tests at scale $S$.
+\end{theorem}
+
+We first prove the interval form of the assertion for a nonempty
+family, evaluating the tests on $[\ell]_0$ with
+$Q+C_0 Qm+1\le\ell<p$. Complete each test by
+Theorem~\ref{thm:completion}. Index all the resulting averages by
+$i\in I$, with $|I|\le n'$, writing them as $V_i(x)$.
+Use $f_i,R_i,C_i,c_i$ for their data, incorporating the support in
+$c_i$. We sometimes suppress $i$ in calculations for a single term.
+
+\subsection{The first step and a common sample}
+
+Apply Lemma~\ref{lem:rect} with side $D$ and tolerance $\rho$ to
+obtain $1\le q\le Q<p$. For a base $z=(a,b)\in G^2$ put
+$h_u=a+qu$ and $k_v=b+qv$. Mark $z$ at offset $(u,v)$ for term
+$i$ if
+\begin{equation}\label{eq:mark}
+   \Delta\big(q(R(h_u,k_v)-C(b,h_u)-R(a,k_v)+R(a,b))\big)>\rho .
+\end{equation}
+For each $0\le u,v\le D$ this marks at most $894p^2/A$ bases.
+Indeed, replacing $C(b,h_u)$ by $R(h_u,b)$ leaves the mixed
+difference and costs at most $10p^2/A$ additional failures.
+Write $E_i(u,v)$ for this set. By averaging in the other order,
+\[
+ g(z)=\sum_{i\in I}\E_{u,v\in[D]_0}\one_{E_i(u,v)}(z)
+ \quad\text{satisfies}\quad
+ \E_z g(z)\le b_*:=|I|\,894/A .
+\]
+This is \lean{Boundary}{boundary_bad}{15} and
+\lean{BoxMarks}{mark_bound}{27}. The estimate is independent of $D$.
+
+Let $F_i(x,h,k)$ be the real integrand for $V_i(x)$ in
+\eqref{graph}, and set
+\[
+  Y_i(z,x)=\E_{u,v\in[D]_0}F_i(x,h_u,k_v).
+\]
+Its average in $z$ is exactly $V_i(x)$ by translation. There exist
+$K$ bases $z_j$, allowing repetition, such that, writing
+$Y_i^*(x)=\E_jY_i(z_j,x)$,
+\begin{equation}\label{eq:sample-box}
+ \E_jg(z_j)\le5b_*,\qquad
+ \E_{i\in I,\,x\in[\ell]_0}|Y_i^*(x)-V_i(x)|^2\le 5/K .
+\end{equation}
+To see this, accumulate the centred functions $Y_i(z,x)-V_i(x)$.
+At each choice the expected increase of the mean square of their
+running sum is at most four, since the cross term averages to zero.
+Add $g(z)/b_*$ to the quantity charged at this choice, for at most
+one more in expectation. Choose a base attaining at most the average.
+After $K$ choices the mean square of the sum plus the total charge
+is at most $5K$, proving both inequalities. This is
+\lean{Empirical}{empirical}{49} as applied in
+\lean{SampledBoxes}{sample_boxes}{20}. In particular, for each $i$,
+\begin{equation}\label{eq:sample-transfer}
+ \E_{x\in[\ell]_0}|Y_i^*(x)-V_i(x)|
+    \le \sqrt{5|I|/K}\le\delta .
+\end{equation}
+We will use this estimate once on the parent interval.
+
+\subsection{The second step and the local form}
+
+For every sampled base and every term, take the two lines
+\[
+             y\longmapsto qC(b,a+qy),\qquad
+             y\longmapsto qR(a,b+qy).
+\]
+Both are $M$-controlled by \lean{Rescale}{boundary_control}{30},
+since $q$ is a unit. Apply Lemma~\ref{lem:line} to at most
+$2n'K$ lines to obtain $1\le s\le C_0$ with tolerance $\gamma/3$
+up to side $U$. Put $d=sq$. For $u,v\in[D]_0$ define
+\[
+ \theta=C(b,h_u)+R(a,k_v)-R(a,b).
+\]
+For $w,w'\in[U]_0$ put $h=h_u+dw$ and $k'=k_v+dw'$.
+If $u+sw,v+sw'<D$ and the base is unmarked at this shifted
+offset, then
+\begin{equation}\label{eq:edge}
+      \Delta\big(d(R(h,k')-\theta)\big)
+             \le s\rho+2\gamma/3\le\gamma .
+\end{equation}
+Indeed, use \eqref{eq:mark} at the shifted offset and move its
+two edge values back to $u,v$ by the line estimates.
+See \lean{LocalFrequency}{edge_variation}{26} and
+\lean{RateFrequencies}{rate_local_frequencies}{16}.
+
+Fix an initial point $x_0$. At $x=x_0+dt$ replace the phase
+$xR(h,k')$ by $x_0R(h,k')+dt\theta$. On the retained positions
+this changes the integrand by at most $t\gamma$
+(\lean{Freeze}{freeze_point}{14}). Set the other positions to zero.
+For fixed $z,u,v$ the average of this expression over $w,w'$ is a
+member of $\mathcal L_U$ in \eqref{locform}. Explicitly, its three
+inputs at $y$ are
+\[
+ f(x_0+h_u+dy)\ep(dy\theta),\qquad
+ f(x_0+k_v+dy),\qquad f(x_0+h_u+k_v+dy).
+\]
+On the retained positions the coefficient is
+$c(h,k')\ep(x_0R(h,k')-dw\theta)$, so the extra modulation of
+the first input at $t+w$ gives precisely the required phase.
+The coefficient, including the deletion rule, is independent of $t$.
+This is \lean{Freeze}{frozen_point_absorb}{33}.
+
+Let $W_i(t)$ be the mixture over $j,u,v$ of these local averages.
+For a fixed shift $(sw,sw')$, translating the mean over the
+$D$-square changes it by at most $2s(w+w')/D$, by cancellation
+on the overlap. Setting the translated entries outside the square
+to zero costs at most $s(w+w')/D$ more. Inside the square the shift
+is injective on the index pairs, so the deleted marks cost at most
+their original proportion. Averaging over the small square and
+the sample yields
+\begin{equation}\label{eq:subbox}
+ |Y_i^*(x_0+dt)-W_i(t)|
+     \le 6C_0U/D+t\gamma+5b_*\le3\delta\qquad(0\le t\le U).
+\end{equation}
+The boundary calculation is \lean{WindowApprox}{window_subboxes}{52}
+and \lean{BoxApprox}{freeze_box}{27}. The simultaneous estimate is
+\lean{RateSubboxes}{rate_graph_subboxes}{16}, with the local form
+identified in \lean{APMixture}{frozen_mixture}{38}.
+
+\subsection{Returning to the parent}
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:fit}]
+Since $dm\le C_0Qm\le\ell$, subdivide $[\ell]_0$ at step $d$,
+with block lengths $b$ between $m$ and $2m=U$.
+For each block take its initial point as $x_0$.
+Theorem~\ref{thm:mixture} applies because
+$U/2\le b\le U$ and $b\ge B_{\rm mix}(n',L,\delta)$.
+Its error $\delta$ and \eqref{eq:subbox} give an error at most
+$4\delta$ for each sampled average on each block. Pull the
+partitions back and join them by \lean{APBlocks}{fit_shift_blocks}{18}.
+Equation~\eqref{eq:sample-transfer} adds at most $\delta$ on the
+entire interval, by \lean{APGlue}{APFit.perturb}{40}.
+Sum the $k$ constants belonging to each original test on each
+child. The resulting error is at most $1/J+5k\delta$ by
+\lean{APAverage}{APFit.sum}{34} and completion. This proves
+\lean{RateGraph}{rate_graph_fit_interval}{89} by \eqref{eq:boxbudget}.
+
+For $P=P(a,r,\ell)\subseteq[N]$ the empty list needs only $P$
+itself. Otherwise $\ell\ge2$ implies $0<r<p$ and $\ell\le N<p$.
+Each $T(a+rx)$ is again a graph test. Substitute $(rh,rk)$
+for the shifts. Writing $\nu$ for the original frequency map, use $f(a+r\,\cdot)$ and frequency $r\nu(rh,rk)$,
+and absorb $\ep(a\nu(rh,rk))$ into the coefficient. The invertible
+coordinate changes preserve all slice sizes and sumset bounds
+(\lean{APNormalize}{GraphTest.affine}{64}). Pulling back the interval
+partition via $x\mapsto a+rx$ preserves lengths, disjointness and
+the sums in \eqref{eq:fit}. See \lean{APMap}{APFit.map}{12} and
+\lean{RateGraphCover}{rate_graph_fit}{16}.
+\end{proof}
+
+\section{Preserving the progression lengths}\label{sec:cost}
+
+We finish by bounding the threshold before choosing a child length.
+The distinction between two kinds of bounds is essential because
+the return estimate raises a quantity depending on the precision to
+a power depending on the number of frequencies.
+
+\begin{theorem}\label{thm:threshold}
+There is an absolute integer $c_0\ge0$ such that, simultaneously for
+all $S\ge128$ and all integers $L\ge1$,
+\begin{equation}\label{eq:threshold}
+ \mathcal B(S,\lceil S^{2000}\rceil,L,S^{-2000})\le (SL)^{S^{c_0}} .
+\end{equation}
+Consequently if $N<p$ with $p$ prime and $P\subseteq[N]$ has length
+at least $(SL)^{S^{c_0}}$, then
+$\Fit(P,T;L,S^{-2000})$ holds for every family of at most $S^{2000}$
+graph tests at scale $S$.
+\end{theorem}
+
+\begin{proof}
+For nonnegative quantities depending on $(S,L)$ use the classes
+\[
+  \mathcal P:\ f\le S^{O(1)},\qquad
+  \mathcal D:\ f\le (SL)^{S^{O(1)}} .
+\]
+In each bound the implied constants are independent of $S,L$.
+More precisely, \lean{Cost}{Cost}{39} takes an absolute integer $k$
+and allows a nonnegative integer exponent $d$ depending on the
+input. For $\mathcal P$ one has $f\le S^d$ with $d\le 4^k$.
+For $\mathcal D$ one has $f\le(SL)^d$ with $d\le S^k$.
+Both classes are closed under sums, products, ceilings and fixed
+positive powers, since $S\ge128$ and $L\ge1$. Also
+$\mathcal P\subseteq\mathcal D$. If $f\in\mathcal D$ and an
+integer $b\in\mathcal P$, then $f^b\in\mathcal D$, since the
+exponent $db$ is still bounded by a fixed power of $S$
+(\lean{Cost}{Cost.raise}{131}).
+
+For $n\in\mathcal P$ and $\varepsilon^{-1}\in\mathcal D$ the base
+of $\mathcal H(n,\varepsilon)$ lies in $\mathcal D$ and its
+exponent $11\,200\,000(n+1)^2$ is in $\mathcal P$.
+Thus $\mathcal H(n,\varepsilon)\in\mathcal D$.
+With $M,n\in\mathcal P$ and $U,\varepsilon^{-1}\in\mathcal D$,
+Lemma~\ref{lem:line} gives $B_{\rm line}\in\mathcal D$ by the
+same rule. For $A\in\mathcal P$, the quantities $r_0,V,a,\xi^{-1},B,H$
+in Lemma~\ref{lem:rect} lie successively in $\mathcal D$, while
+$16nM^2$ and $2nP(M,A)$ lie in $\mathcal P$. Hence
+$B_{\rm rect}\in\mathcal D$. The formal bounds are
+\lean{CostSteps}{Cost.hit}{29}, \lean{CostSteps}{Cost.line}{40}
+and \lean{CostMixed}{Cost.mixed}{69}.
+
+Now set $n=\lceil S^{2000}\rceil$ and $\varepsilon=S^{-2000}$.
+In Section~\ref{sec:boxes} the parameters $J,k,n',\delta^{-1},K,A$
+belong to $\mathcal P$ by their formulas. In particular $A$ does
+not depend on $D$. Equation~\eqref{eq:linecost} gives
+$M\in\mathcal P$ as well
+(\lean{CostBudget}{Cost.graph_a}{52}, \lean{CostMixed}{Cost.graphLine}{46}).
+By Theorem~\ref{thm:mixture}, $m,U,\gamma^{-1}\in\mathcal D$.
+The number $2n'K$ of lines is in $\mathcal P$. It follows in order
+that $C_0,D,\rho^{-1},Q$ lie in $\mathcal D$. Thus
+\eqref{eq:graphbound} belongs to $\mathcal D$
+by \lean{CostGraph}{Cost.graph_bound}{67} and
+\lean{CostGraph}{Cost.target}{78}. This gives a single $c_0$ in
+\eqref{eq:threshold}. Apply Theorem~\ref{thm:fit} to conclude.
+These two statements are \lean{Conclusion}{graph_threshold}{26}
+and \lean{Conclusion}{common_progression_cover}{41}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:graph}]
+Take $e=c_0+2$. Our hypotheses imply
+$S^{2e}\le\log(2N)\le S^e\log(2\ell)$. Put
+\[
+     t=\frac{\log(2\ell)}{S^e}\ge1,\qquad
+     L=\lfloor\exp(t)\rfloor .
+\]
+Then $L\ge1$, $\log L\le t\le\log(2L)$, and
+\[
+  S^{c_0}\log(SL)\le S^{c_0}(S+1)t
+      \le\tfrac12 S^e t=\tfrac12\log(2\ell)\le\log\ell .
+\]
+Here $2(S+1)\le S^2$ and $\log(2\ell)\ge S^e$ implies $\ell\ge2$.
+Also $R_N(L)\le \log(2N)/t\le S^{2e}$.
+These are the inequalities of \lean{CoverLength}{cover_length}{12}.
+Theorem~\ref{thm:threshold} now gives one partition with every
+length at least $L$. Monotonicity of $R_N$ proves the assertion.
+Under the embedding $[N]\hookrightarrow G$ the indicator identity
+holds on all of $G$. Dividing \eqref{eq:fit} by $p$ yields the
+normalized oscillation estimate, as in \lean{APCells}{APFit.cells}{31}
+and \lean{RateFinish}{graphRegularity_of_lengthCost}{14}.
+\end{proof}
+
+\begin{proof}[Conclusion of the proof of Theorem~\ref{thm:main}]
+Theorems~\ref{thm:graph} and~\ref{thm:decomp} supply the two inputs
+to Section~\ref{sec:weighted}. Taking $K=128$, $d=2e$ there makes
+the choice \eqref{eq:recordexponent} absolute and positive. The
+record contradiction proves the bound for all eligible sets.
+Taking the maximum gives the stated result by
+\lean{Extremal}{problem9ii_iff_r5}{46}. In Lean the chain ends with
+\lean{Conclusion}{graphRegularity}{58}, \lean{Conclusion}{problem9ii}{70}
+and \lean{Conclusion}{r5_bound}{74}.
+\end{proof}
 
 \clearpage
-\section{From records to five-term progressions}
-Return to \eqref{record}. Choose a scale $K$ so slowly growing that $c_i\le K^{-B}$ eventually for every fixed $B$. For example take the minimum of $\log\log p$ and $\log(2+1/c_i)$. For every long modular progression at this scale,
-\begin{equation}\label{excess}
- \operatorname{av}_P(f-I)\le K^{-B}
- \qquad\text{for every fixed } B>0\text{ eventually}.
-\end{equation}
-Indeed split into ordinary progressions as in localization and cut at $[N]$. The right side of \eqref{record} is at most $\exp(O(c_i\log K))$ on the retained pieces inside the interval. Use the supremum bound on the negligible pieces. For any random progression distribution as above, $\E_P\operatorname{av}_P(f-I)$ is negligible since $\E(f-I)=0$. Thus \eqref{excess} also gives $\E_P|\operatorname{av}_P(f-I)|\le K^{-B}$ for each fixed $B$, adjusting the exponent.
+\appendix
+\section{Formal verification and reproduction}\label{sec:verification}
 
-We claim $\U{f-I}4\le K^{-10}$. Otherwise detection with $w=1+f$ gives a test correlating by $K^{-C}$ along a subsequence. Use $\mathcal R_4$ at error $K^{-C-3}$ with the required hole tolerance. Its approximating constants have size $\le K^{o(1)}$ by \eqref{star}. In detail, if $b_P$ denotes the constant corresponding to the detecting test $T$, then
-\[
- \left|\E (f-I)T\right|
- \le \E_P\operatorname{av}_P(1+f)|T-b_P|
-  +\E_P |b_P|\,|\operatorname{av}_P(f-I)|+o(K^{-C-3}).
-\]
-The right side is $o(K^{-C})$, contradicting detection.
+The declaration links in this paper point to
+\href{https://github.com/JAgbanwa/BenGreen100/tree/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation}{the Lean sources for Problem 9(ii)}
+in the repository \texttt{JAgbanwa/BenGreen100} at commit
+\href{https://github.com/JAgbanwa/BenGreen100/commit/526af106890d7fee0194156744556870833879a5}{\texttt{526af106890d7fee0194156744556870833879a5}}.
+The project pins Lean and Mathlib to version 4.19.0.
+The verification applies to the propositions and proof terms in
+Lean. The mathematical exposition, including the correspondence
+between its arguments and the linked declarations, remains subject
+to ordinary mathematical review.
 
-Finally let
-\[
- \Lambda(g_0,\ldots,g_4)=\E_{x,d\in G}\prod_{i=0}^4 g_i(x+id).
-\]
-Each target has four Cauchy--Schwarz classes, one for each other form. Indeed $(x,d)\mapsto(x-jt,d+t)$ fixes $x+jd$ and changes $x+id$ by $(i-j)t$ for $i\ne j$. Write $\Lambda(v)$ for the diagonal count. To make clear why no factor $\alpha^{-4}$ is lost in the comparison, take the models $g_j$ from Section~\ref{lower} at scales $J_j=2^j K$, with accuracy $J_j^{-10}$, $g_0=g$, and the terminal model equal to $f$. Then
-\begin{align*}
- |\Lambda(f)-\Lambda(g)|
- &\le \sum_j 5\,\U{g_{j+1}-g_j}4
-      \max(\|g_{j+1}\|_\infty,\|g_j\|_\infty)^4\\
- &\le \sum_j 10J_j^{-10+o(1)}\le K^{-10+o(1)} .
-\end{align*} Now $\U{g-I}4\le 2K^{-10}$ and $\|g\|_\infty\le K^{o(1)}$, so replacing $g$ by $I$ costs at most $K^{-10+o(1)}$. This is impossible. Indeed $\Lambda(I,\ldots,I)\ge N^2/(4p^2)$ by summing $N-4|d|$ over $|d|\le(N-1)/4$. Modular progressions in $[N]$ lift to ordinary ones since consecutive differences have magnitude $<N$ and are congruent modulo $p>2N$. Hence
-\[
- \Lambda(f,\ldots,f)=\frac{N}{\alpha^4p^2}=o(1).
-\]
-Since $p<16N$, the interval count is at least $1/1024$. The two counts cannot differ by $o(1)$. This contradicts the existence of the record sequence. The conclusion is the existence of an absolute $c>0$ with
-\[
- \boxed{\displaystyle r_5(N)\ll\frac{N}{(\log N)^c}.}
-\]
-The argument by contradiction gives no numerical value for $c$.
+\subsection{Index of results and Lean declarations}\label{sec:index}
 
+The left column links to the statement in this paper. The right
+column links to the principal Lean declaration for that step.
+Some statements collect several lemmas or specialise a more general
+one. The links in their proofs identify the additional ingredients.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Result} & \textbf{Subject} & \textbf{Declaration in \texttt{Green9}}\\
+\midrule
+\ref{thm:main} & Extremal bound & \lean{Conclusion}{r5_bound}{74}\\
+\ref{thm:graph} & Common graph partition & \lean{Conclusion}{graphRegularity}{58}\\
+\ref{lem:recordselection} & Record selection & \lean{Records}{arbitrarily_large_records}{54}\\
+\ref{lem:recordgap} & Count gap & \lean{Gap}{record_gap}{68}\\
+\ref{lem:recordtransfer} & Transfer of a count & \lean{Transfer}{transfer}{231}\\
+\ref{lem:dyadiccomparison} & Dyadic comparison & \lean{Chain}{multiscale}{64}\\
+\ref{lem:recordenergy} & Finite energy descent & \lean{Model}{dense_model}{139}\\
+\ref{lem:uniformrefine} & Uniform refinement & \lean{Local}{unweighted_of_local}{58}\\
+\ref{lem:recordweight} & Weighted approximation & \lean{Unweighted}{dualRegularity_of_unweighted}{103}\\
+\ref{prop:recordmodels} & Models from cells & \lean{Regularity}{regular_model}{67}, \lean{Regularity}{regular_interval}{96}\\
+\addlinespace
+\ref{thm:decomp} & Fourth-order decomposition & \lean{GraphReduction}{bounded_graph_decomposition}{42}\\
+\ref{lem:differences} & Few differences & \lean{Extraction}{extract_differences}{20}\\
+\ref{thm:completion} & Completion & \lean{GraphCompletion}{graph_completion}{30}\\
+\ref{lem:extend-line} & Extension of a partial line & \lean{Extension}{extend_graph}{28}\\
+\ref{cyclicreturn} & Square and cube returns & \lean{Conclusion}{power_return_explicit}{14}\\
+\ref{lem:line} & Line increments & \lean{RateLines}{rate_line_flattening}{18}\\
+\ref{lem:rect} & Mixed differences & \lean{RateMixed}{rate_mixed_flattening}{20}\\
+\addlinespace
+\ref{lem:local-pieces} & Local frequency pieces & \lean{LinePieces}{line_pieces}{63}\\
+\ref{prop:local-family} & Local averages as line sums & \lean{LocalFamily}{local_family}{20}\\
+\ref{lem:local-line-fit} & Partition for line sums & \lean{RateLocal}{rate_lines_fit}{22}\\
+\ref{cor:local-single} & Partition for local forms & \lean{RateLocal}{rate_local_fit}{88}\\
+\ref{thm:mixture} & Partition for mixtures & \lean{RateLocal}{rate_mixture_fit}{135}\\
+\ref{thm:fit} & Partition on a progression & \lean{RateGraphCover}{rate_graph_fit}{16}\\
+\ref{thm:threshold} & Uniform length bound & \lean{Conclusion}{graph_threshold}{26}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In particular the disjoint partition in Theorem~\ref{thm:graph}
+comes from \lean{Conclusion}{common_progression_cover}{41} with the
+length supplied by \lean{CoverLength}{cover_length}{12}.
+The assertion \lean{Conclusion}{graphRegularity}{58} records the
+consequence for cell indicators. The two formulations of
+Theorem~\ref{thm:main} are linked by \lean{Extremal}{problem9ii_iff_r5}{46}.
+
+\clearpage
+\subsection{Statements and checks}
+
+\paragraph{The conclusion.}
+The standalone file
+\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/Statements.lean}{\texttt{Statements.lean}}
+imports only Mathlib. Its proposition \texttt{FiveTermClaim} quantifies
+over positive real constants $c,C$ before $N$ and the finite set $A$.
+It requires $N\ge2$, $A\subseteq[N]$ and
+\[
+  \forall a,d\in\mathbb N,\quad
+     \big(\forall i\in\mathbb N,\ i<5\ \Longrightarrow\ a+id\in A\big)
+           \ \Longrightarrow\ d=0 .
+\]
+Under these hypotheses the asserted conclusion is
+$|A|\le CN/(\log N)^c$. Thus one can inspect the precise scope of
+the bound without using the project's definitions of a progression or
+an extremal function. The same file states \texttt{PowerReturnClaim}
+with the search bound and the character written out.
+
+\paragraph{Axiom audit.}
+The
+\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/verification.txt}{verification log}
+records the results for 193 project modules.
+\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/Audit.lean}{\texttt{Audit.lean}}
+traversed the dependencies of 1,127 theorem declarations, including
+private theorems. The only axioms found were \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. Any further axiom,
+including the one used by a placeholder proof, would cause the audit
+to fail.
+
+\paragraph{Kernel replay.}
+\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/Replay.lean}{\texttt{Replay.lean}}
+reads the compiled project modules as data. It first imports the
+external dependencies into a fresh environment and checks that this
+environment contains no project modules. Lean's kernel then checks
+the stored declarations without rerunning the project tactics.
+Replay included 1,368 declarations and skipped 776 unsafe or partial
+implementation declarations. It covered all 1,124 distinct theorems.
+The difference of three from the audit count comes from identical
+copies of generated equation lemmas. Finally the kernel accepted
+\lean{Conclusion}{five_term_bound}{80} and
+\lean{Conclusion}{power_return_explicit}{14} at the two separately
+elaborated types above. This second check uses the same Lean kernel
+as the original build.
+
+\paragraph{Inspecting the theorem dependencies.}
+In a Lean file importing the project, the following commands display
+the two bounds, the partition theorem and the axioms of the main
+proof constants.
+\begin{small}
+\begin{verbatim}
+import Green9
+#check Green9.five_term_bound
+#check Green9.r5_bound
+#check Green9.common_progression_cover
+#print axioms Green9.graphRegularity
+#print axioms Green9.problem9ii
+#print axioms Green9.r5_bound
+\end{verbatim}
+\end{small}
+In particular the type of \lean{Conclusion}{r5_bound}{74} has no
+regularity hypothesis. The proof supplies \lean{Conclusion}{graphRegularity}{58}
+to \lean{GraphReduction}{r5_bound_of_graphRegularity}{90}. Its intermediate
+estimates are theorems inside the project. The axiom report examines
+their dependencies transitively.
+
+\clearpage
+\subsection{Comparison with the question and reproduction}
+
+A separate
+\href{https://github.com/JAgbanwa/BenGreen100/blob/99841f6bee46e9a1107450b41d45c8c7d181bb62/Problem\%209\%28ii\%29/README.md\#independent-statement-check}{statement comparison}
+appears in the README at revision
+\href{https://github.com/JAgbanwa/BenGreen100/commit/99841f6bee46e9a1107450b41d45c8c7d181bb62}{\texttt{99841f6}}.
+The Lean sources are unchanged between these revisions.
+The comparison lists the five terms explicitly, excludes positive
+differences and takes a fresh maximum over eligible subsets.
+It proves equality of the two maxima. For each fixed $c$ it also
+proves equivalence between a uniform estimate for $N\ge2$ and
+Mathlib's asymptotic big-$O$ relation at infinity. In the reverse
+direction the constant absorbs finitely many initial values, using
+$N(\log N)^{-c}>0$ for $N\ge2$. Together these give
+\[
+ \texttt{Green9.Problem9ii}\quad\Longleftrightarrow\quad
+ \exists c>0,\quad r_5(N)=O\big(N(\log N)^{-c}\big)
+                   \quad(N\to\infty).
+\]
+This is \href{https://github.com/JAgbanwa/BenGreen100/blob/99841f6bee46e9a1107450b41d45c8c7d181bb62/Problem\%209\%28ii\%29/README.md?plain=1\#L317-L326}{\texttt{\detokenize{CheckGreen.statement_iff}}}. Only after the
+equivalence has been proved does \texttt{CheckGreen.verified}
+apply \lean{Conclusion}{problem9ii}{70} to obtain the asymptotic bound.
+
+\paragraph{Reproducing the build.}
+With Git and Elan installed, the following commands check all
+196 Lean files, including the three files for the standalone
+statements, audit and replay. The
+\href{https://github.com/JAgbanwa/BenGreen100/blob/526af106890d7fee0194156744556870833879a5/Problem\%209\%28ii\%29/Lean\%20formalisation/verify.sh}{verification script}
+uses a fresh temporary output directory, compiles in dependency
+order and treats warnings as errors. The check from a
+fresh clone on 1 January 2027 reproduced the audit and replay
+output byte for byte.
+\begin{small}
+\begin{verbatim}
+git clone https://github.com/JAgbanwa/BenGreen100.git
+cd BenGreen100
+git checkout --detach 526af106890d7fee0194156744556870833879a5
+cd "Problem 9(ii)/Lean formalisation"
+./verify.sh
+\end{verbatim}
+\end{small}
+The README comparison is separate from this script. To check it
+from the same directory while retaining the pinned source tree, run
+\begin{small}
+\begin{verbatim}
+lake build Green9
+rev=99841f6bee46e9a1107450b41d45c8c7d181bb62
+checkdir=$(mktemp -d)
+git show "$rev:Problem 9(ii)/README.md" |
+  sed -n "/^import Green9\.Conclusion$/,/^end CheckGreen$/p" \
+  > "$checkdir/CheckGreen.lean"
+lake env lean -DwarningAsError=true "$checkdir/CheckGreen.lean"
+\end{verbatim}
+\end{small}
+
+\begin{thebibliography}{1}
+\bibitem{green}
+Ben Green, \emph{100 Open Problems}, December 2025 update,
+p.~2 (notation) and Section~2, p.~6 (Problem 9(ii)).
+\end{thebibliography}
 \end{document}
-

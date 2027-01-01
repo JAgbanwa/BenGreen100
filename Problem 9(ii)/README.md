@@ -14,7 +14,26 @@ $$
 
 The theorem establishes the existence of a positive exponent without specifying a numerical value for it.
 
-[Final theorems](Lean%20formalisation/Green9/Conclusion.lean) · [Mathlib-only statements](Lean%20formalisation/Statements.lean) · [Verification log](Lean%20formalisation/verification.txt) · [Proof of the cover estimate](CommonCover.pdf)
+**[Read the manuscript](Five-term-progressions.pdf)** · [LaTeX source](Five-term-progressions.tex) · [Lean project](Lean%20formalisation) · [Verification log](Lean%20formalisation/verification.txt)
+
+## Manuscript
+
+*A logarithmic bound for five-term progression-free sets* combines the density argument and the common progression cover in one paper. Theorem 1.1 states the bound. Appendix A.1 on p. 32 indexes all 24 numbered results. Clicking a declaration in the PDF opens its source line in [the verified revision](https://github.com/JAgbanwa/BenGreen100/commit/526af106890d7fee0194156744556870833879a5). The Lean source tree is unchanged.
+
+| Paper | Role in the proof | Principal Lean declarations |
+| --- | --- | --- |
+| Theorem 1.1 | Bound on individual sets and on the maximum | [`five_term_bound`](Lean%20formalisation/Green9/Conclusion.lean#L80), [`r5_bound`](Lean%20formalisation/Green9/Conclusion.lean#L74) |
+| Theorem 1.2 | A common partition for all graph tests | [`common_progression_cover`](Lean%20formalisation/Green9/Conclusion.lean#L41), [`graphRegularity`](Lean%20formalisation/Green9/Conclusion.lean#L58) |
+| Sections 2–4 | Record densities, comparison of five-term counts and the weighted model argument | [`record_gap`](Lean%20formalisation/Green9/Gap.lean#L68), [`multiscale`](Lean%20formalisation/Green9/Chain.lean#L64), [`r5_bound_of_graphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean#L90) |
+| Theorems 5.1 and 6.1 | Decompose fourth-order duals and complete the partial frequency graphs | [`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean#L42), [`graph_completion`](Lean%20formalisation/Green9/GraphCompletion.lean#L30) |
+| Theorem 7.1 | Simultaneous recurrence at each of degrees two and three | [`power_return_explicit`](Lean%20formalisation/Green9/Conclusion.lean#L14) |
+| Lemmas 8.1 and 8.2 | Choose common steps for lines and mixed differences | [`rate_line_flattening`](Lean%20formalisation/Green9/RateLines.lean#L18), [`rate_mixed_flattening`](Lean%20formalisation/Green9/RateMixed.lean#L20) |
+| Sections 9–10 | Reduce local averages to lines and partition a family of mixtures | [`local_family`](Lean%20formalisation/Green9/LocalFamily.lean#L20), [`rate_mixture_fit`](Lean%20formalisation/Green9/RateLocal.lean#L135) |
+| Theorem 11.1 | Control sampled boxes and obtain an exact disjoint partition | [`rate_graph_subboxes`](Lean%20formalisation/Green9/RateSubboxes.lean#L16), [`rate_graph_fit`](Lean%20formalisation/Green9/RateGraphCover.lean#L16) |
+| Theorem 12.1 | Bound the parent length and choose a long enough child length | [`graph_threshold`](Lean%20formalisation/Green9/Conclusion.lean#L26), [`cover_length`](Lean%20formalisation/Green9/CoverLength.lean#L12) |
+| Appendix A | Compare statements, audit dependencies and replay proofs | [Statements](Lean%20formalisation/Statements.lean), [Audit](Lean%20formalisation/Audit.lean), [Replay](Lean%20formalisation/Replay.lean) |
+
+The [two earlier drafts](https://github.com/JAgbanwa/BenGreen100/tree/99841f6bee46e9a1107450b41d45c8c7d181bb62/Problem%209%28ii%29) remain available in Git history. The current source is self-contained. See [building the PDF](#building-the-pdf) for commands and file checksums.
 
 ## Why this is exactly Green’s question
 
@@ -42,6 +61,29 @@ A [separate Lean comparison](#independent-statement-check) lists all five terms,
 On 1 January 2027, a fresh clone of [commit `526af10`](https://github.com/JAgbanwa/BenGreen100/commit/526af106890d7fee0194156744556870833879a5) passed Git’s strict integrity check. All 196 tracked Lean files passed with Lean 4.19.0 and warnings treated as errors. The build started with an empty project output directory, used the pinned external dependency cache, and compiled independent modules in parallel.
 
 The axiom audit covered 1,127 theorem declarations across 193 project modules. Lean’s kernel replay checked 1,124 distinct theorems. The three repeated entries were identical copies of automatically generated equation lemmas. No theorem uses `sorry`, `admit` or a project-specific axiom. The only axioms found were `propext`, `Classical.choice` and `Quot.sound`. The proof of the five-term bound also passed a kernel check against a [statement compiled with Mathlib alone](Lean%20formalisation/Statements.lean#L18-L22).
+
+The verification checks Lean’s formal statements and proof terms. The mathematical exposition and its correspondence to those statements remain open to mathematical review. All 219 distinct declarations linked from the paper were also checked by name against the compiled project.
+
+## How the proof fits together
+
+For a fixed $c>0$, take a record of the quantity $(|A|/N)\log(2N)^c$ over eligible sets up to length $N$. The set pulled back from a progression of length $\ell$ is again progression-free. The record property bounds its relative density by a factor of $(\log(2N)/\log(2\ell))^c$ times the density on the full interval. Sections 2–4 use this control to compare a sequence of bounded models. A sufficiently large record would force the normalized five-term counts to be both close and separated by a strict gap.
+
+The central input is one partition for the entire family of tests. For prime $8N<p\le16N$ let $G=\mathbb Z/p\mathbb Z$. The graph averages of [Section 1](Five-term-progressions.pdf) have the form
+
+$$
+T(x)=\operatorname{Re}\mathbb E_{h,k\in G}\, f(x+h)f(x+k)f(x+h+k)
+1_V(h,k)c(h,k)e_p(xr(h,k)).
+$$
+
+Here $f$ is real and $c$ is complex, both bounded by one in modulus. On each nonempty row or column of $V$ the graph $B$ of the restricted frequency map satisfies $|B|\ge p/S^{1100}$ and $|B+B|\le S^{17000}p$. The full definition is [`GraphTest`](Lean%20formalisation/Green9/GraphReduction.lean#L18).
+
+Write $R_N(m)=\log(2N)/\log(2m)$. For an absolute integer $e\ge1$, let $S\ge128$ satisfy $S^{2e}\le\log(2N)$. If $P\subseteq[N]$ is a progression with $R_N(|P|)\le S^e$, then for any list of at most $S^{2000}$ tests there is one disjoint partition of $P$ into progressions $Q$ with $R_N(|Q|)\le S^{2e}$ and constants satisfying
+
+$$
+\sum_Q\sum_{x\in Q}|T_i(x)-b_{i,Q}|\le S^{-2000}|P|\qquad\text{for each }i .
+$$
+
+Every point belongs to exactly one child by [`APFit`](Lean%20formalisation/Green9/APFit.lean#L15). Passing to the indicators gives [`GraphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean#L56) by [`APFit.cells`](Lean%20formalisation/Green9/APCells.lean#L31). The bounds in Sections 7–12 are what make the length requirement possible. In particular, Lemma 8.2 allows at most $884p^2/A$ exceptional base pairs for **each fixed displacement**. Section 11 averages the marked proportion over offsets and bases. This keeps the loss independent of the box side.
 
 ## Quantitative recurrence
 
@@ -85,110 +127,7 @@ $$
 L=\left\lfloor \exp\left(\frac{\log(2\ell)}{S^e}\right)\right\rfloor .
 $$
 
-It verifies $S^{c_0}\log(SL)\le\log\ell$ and $\log(2N)/\log(2L)\le S^{2e}$. Thus the parent is long enough, and every child has the required logarithmic ratio. [RateFinish.lean](Lean%20formalisation/Green9/RateFinish.lean) applies these inequalities before the graph tests are chosen. Sections 8 and 9 of [CommonCover.pdf](CommonCover.pdf) detail the recurrence and its use.
-
-## Unconditional results for the graph tests
-
-[GraphSubboxes.lean](Lean%20formalisation/Green9/GraphSubboxes.lean) proves `graph_subboxes` directly for a finite nonempty family of `GraphTest` functions. It requires no regularity or recurrence hypothesis. The theorem combines the following estimates.
-
-### Completing the matrices
-
-[Completion.lean](Lean%20formalisation/Green9/Completion.lean) proves `complete_matrix` for any finite abelian group of order $p$. Suppose at least $p^2/D$ entries are specified, each nonempty row contains at least $p/D$ entries, and the specified entries have compatible total row and column extensions. Each extended line graph $A$ must satisfy $|2A-2A|\le Mp$.
-
-For $L\ge128D^2$, two passes of the construction retain at least $p^2/(16D^2)$ original entries and leave at most $10p^2/L$ positions where the two new extensions may disagree. The new line bound is the explicit polynomial `completionCost M D L`. The amount retained is independent of $L$.
-
-[GraphCompletion.lean](Lean%20formalisation/Green9/GraphCompletion.lean) constructs the initial extensions, removes thin rows from each remainder and repeats the extraction. For $J\ge1$ and $L\ge128(2J)^2$, each test is approximated by a sum of $64J^2$ completed terms, with pointwise error at most $1/J$. A coefficient vanishes at every position outside its agreement domain.
-
-### Choosing common steps
-
-[MixedFlattening.lean](Lean%20formalisation/Green9/MixedFlattening.lean) uses these results, four-row templates and concentration in both coordinates. For $L>2652$, any prescribed finite box side and any positive tolerance, it gives a common positive integer step with a bound independent of $p$. For each pair of side increments separately, at most $884p^2/L$ base pairs fail the mixed phase estimate. The error is measured by chord distance on the unit circle.
-
-[LocalFrequency.lean](Lean%20formalisation/Green9/LocalFrequency.lean) controls the two boundary lines as well. A second step can be chosen after sampling the bases. Its bound is fixed before the side length of the outer box is chosen.
-
-### Approximating a test on a box
-
-The input points may enumerate an arbitrary parent progression. With $K$ sampled bases the mean squared error, averaged over summands and input points, is at most $5/K$. Let $I$ index all completed summands. For an outer box of side $D$, smaller side $N$, substep bound $B$, and phase tolerance $\varepsilon$, the error of replacing the sampled mean by the mean with fixed local frequencies at position $t$ is at most
-
-$$
-6BN/D + t\varepsilon + 5|I|\cdot 894/L.
-$$
-
-Here $N$ denotes the side length in the local theorem. The bound is uniform in the starting point. [LocalForm.lean](Lean%20formalisation/Green9/LocalForm.lean) proves that each resulting term is an average of expressions
-
-$$
-\mathbb E_{0\le v,w<N}\operatorname{Re}\big(F(t+v)G(t+w)H(t+v+w)c(v,w)\big)
-$$
-
-with all four factors bounded in modulus by one. The coefficient $c(v,w)$ is independent of $t$.
-
-## The graph tests and the quantitative target
-
-Write $G=\mathbb Z/p\mathbb Z$, with $8N<p\le16N$ prime. A graph average in the Lean argument has the form
-
-$$
-T(x)=\mathbb E_{h,k\in G}\, f(x+h)f(x+k)f(x+h+k)
-\operatorname{Re}\!\left(1_V(h,k)c(h,k)e^{2\pi i x r(h,k)/p}\right).
-$$
-
-Here $f$ is real, $c$ is complex, both are bounded in absolute value by one, and $r$ assigns a frequency to each pair of shifts. For every nonempty row or column of $V$, the graph $A$ of the restricted frequency map satisfies
-
-$$
-|A|\ge p/S^{1100},\qquad |A+A|\le S^{17000}p.
-$$
-
-These bounds are proved for the summands in the decomposition. [Extension.lean](Lean%20formalisation/Green9/Extension.lean) also proves that each such slice separately extends to a full graph with explicit bounds on signed sumsets and their vertical fibres. Separate extensions need not agree with one another at the missing entries of the matrix.
-
-The proposition [`GraphRegularity`](Lean%20formalisation/Green9/GraphReduction.lean) asks for fixed $K\ge128$ and an integer $e\ge1$. Let $S\ge K$, $S^{2e}\le\log(2N)$ and $R(m)=\log(2N)/\log(2m)$. Given at most $S^{2000}$ graph averages and an ordinary progression $P\subseteq[1,N]$ with $R(|P|)\le S^e$, find a single exact cover
-
-$$
-1_P=\sum_Q w_Q 1_Q,\qquad w_Q\ge0,\qquad R(|Q|)\le S^{2e}
-$$
-
-by ordinary progressions such that each test $T$ admits constants $b_{T,Q}$ with
-
-$$
-\sum_Q w_Q\sum_{x\in Q}|T(x)-b_{T,Q}|\le S^{-2000}|P|.
-$$
-
-## The common oscillation bound in Lean
-
-[GraphCover.lean](Lean%20formalisation/Green9/GraphCover.lean) proves `graph_fit` for arbitrary list size $n$, error $\varepsilon>0$ and positive integer minimum child length $L$. For $S\ge128$ it gives a threshold $B(S,n,L,\varepsilon)$ **before** the choice of modulus, parent, or tests. For prime $p>N$ and any parent of positive step in $[1,N]$ with $|P|\ge B$, the result is a disjoint progression partition of $P$ with $|Q|\ge L$ and
-
-$$
-\forall i,\qquad \sum_Q\sum_{x\in Q}|T_i(x)-b_{i,Q}|\le\varepsilon |P|.
-$$
-
-The definition [`APFit`](Lean%20formalisation/Green9/APFit.lean) requires each parent point to belong to exactly one child. [`graph_oscillation`](Lean%20formalisation/Green9/GraphCover.lean) uses $n=\lceil S^{2000}\rceil$ and $\varepsilon=S^{-2000}$ and gives the normalized indicator identity and oscillation bound in the language of `GoodCell`. The length parameter for those cells is $R(L)$. Neither theorem assumes `GraphRegularity`.
-
-| Part of the proof | Lean result |
-| --- | --- |
-| Expand the padded local form and extract bounded line averages | [`local_lines`](Lean%20formalisation/Green9/LocalLines.lean) |
-| Write the short correlation on a shared cyclic group with Fourier coefficient mass at most four | [`line_series`](Lean%20formalisation/Green9/LineSeries.lean) |
-| Pool the large frequencies, subdivide simultaneously, and charge the discarded energy on the parent | [`series_fit`](Lean%20formalisation/Green9/APFourier.lean) |
-| Combine the line averages and obtain a single partition for the three-input expressions | [`lines_fit`](Lean%20formalisation/Green9/APLines.lean), [`local_fit`](Lean%20formalisation/Green9/APLocal.lean) |
-| Sample an arbitrary finite average before fixing its cover | [`mixture_fit`](Lean%20formalisation/Green9/APMixture.lean) |
-| Sum the errors over disjoint blocks and transfer to the original graph tests | [`APFit.glue`](Lean%20formalisation/Green9/APGlue.lean), [`graph_fit_interval`](Lean%20formalisation/Green9/APGraph.lean) |
-| Transport by the parent parametrization and recover ordinary cells | [`GraphTest.affine`](Lean%20formalisation/Green9/APNormalize.lean), [`APFit.cells`](Lean%20formalisation/Green9/APCells.lean) |
-
-## From the cover to five-term progressions
-
-[`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean) proves an unconditional approximation of the whole list of fourth-order duals by sums of graph averages. At scales $128\le J\le S$ the list of `testBudget J` duals requires at most $S^{2000}$ summands in total. For each dual, the error is at most `fineTol S / 2` at every point.
-
-1. [GraphRegularity](Lean%20formalisation/Green9/GraphReduction.lean) supplies a common cover for the graph averages. Summing the errors gives [LocalRegularity](Lean%20formalisation/Green9/Local.lean) for bounded fourth-order duals.
-2. Local splits assemble into [UnweightedRegularity](Lean%20formalisation/Green9/Unweighted.lean), which provides refinements at successively squared scales.
-3. Controlling the mean of the weight on the finer cells gives [DualRegularity](Lean%20formalisation/Green9/Regularity.lean).
-4. [Reduction.lean](Lean%20formalisation/Green9/Reduction.lean) combines bounded models, the record argument and the five-term count to obtain the desired inequality.
-
-| Verified step | Main files |
-| --- | --- |
-| Fourier expansion and uniform truncation | [Fourier](Lean%20formalisation/Green9/Fourier.lean), [DualSpectrum](Lean%20formalisation/Green9/DualSpectrum.lean), [SpectralTail](Lean%20formalisation/Green9/SpectralTail.lean) |
-| Large correlations and extraction of a subset with few differences | [CorrelationPairs](Lean%20formalisation/Green9/CorrelationPairs.lean), [Extraction](Lean%20formalisation/Green9/Extraction.lean), [Walks](Lean%20formalisation/Green9/Walks.lean) |
-| Selection in both coordinates, pruning and control of the discarded mass | [Matrix](Lean%20formalisation/Green9/Matrix.lean), [Prune](Lean%20formalisation/Green9/Prune.lean), [Mask](Lean%20formalisation/Green9/Mask.lean) |
-| Fourth-order decomposition and bounds on the number of terms | [GraphTerms](Lean%20formalisation/Green9/GraphTerms.lean), [Pieces](Lean%20formalisation/Green9/Pieces.lean), [TermCount](Lean%20formalisation/Green9/TermCount.lean) |
-| Records, pullbacks and density estimates | [Records](Lean%20formalisation/Green9/Records.lean), [Cells](Lean%20formalisation/Green9/Cells.lean), [Scales](Lean%20formalisation/Green9/Scales.lean) |
-| Cyclic counts, lifting and the strict count gap | [Counts](Lean%20formalisation/Green9/Counts.lean), [Gap](Lean%20formalisation/Green9/Gap.lean) |
-| Five-term generalized von Neumann inequality and successive bounded models | [Transfer](Lean%20formalisation/Green9/Transfer.lean), [Dual](Lean%20formalisation/Green9/Dual.lean), [Chain](Lean%20formalisation/Green9/Chain.lean) |
-| Energy descent, projection and refinement | [Model](Lean%20formalisation/Green9/Model.lean), [Projection](Lean%20formalisation/Green9/Projection.lean), [Refinement](Lean%20formalisation/Green9/Refinement.lean) |
+It verifies $S^{c_0}\log(SL)\le\log\ell$ and $\log(2N)/\log(2L)\le S^{2e}$. Thus the parent is long enough, and every child has the required logarithmic ratio. [RateFinish.lean](Lean%20formalisation/Green9/RateFinish.lean) applies these inequalities before the graph tests are chosen. Sections 7, 8 and 12 of the [manuscript](Five-term-progressions.pdf) give the recurrence, the common steps and the length calculation.
 
 ## Reproduce the checks
 
@@ -206,7 +145,7 @@ The project pins Lean 4.19.0 and Mathlib v4.19.0. With the dependencies and comp
 2. [Audit.lean](Lean%20formalisation/Audit.lean) traverses the dependencies of every project theorem, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. It also displays the theorem types to expose any hypotheses.
 3. [Replay.lean](Lean%20formalisation/Replay.lean) reads the project objects as data. It constructs a fresh environment containing only external dependencies, replays the safe declarations in Lean’s kernel, and checks both proof constants at the types from the separately compiled statements. Replay excludes unsafe and partial implementation declarations. Every theorem is checked. This second check uses the same Lean kernel.
 
-The [verification log](Lean%20formalisation/verification.txt) records these checks. The fresh-clone run reproduced the axiom audit and kernel replay output byte for byte. The formal verification applies to the Lean statements. Independent mathematical review of the manuscripts is welcome.
+The [verification log](Lean%20formalisation/verification.txt) records these checks. The fresh-clone run reproduced the axiom audit and kernel replay output byte for byte.
 
 ## Independent statement check
 
@@ -334,8 +273,19 @@ end CheckGreen
 
 </details>
 
-## Manuscripts
+## Building the PDF
 
-[Five-term-progressions.pdf](Five-term-progressions.pdf) · [Original source](Five-term-progressions.tex) · [CommonCover.pdf](CommonCover.pdf) · [Supplement source](CommonCover.tex)
+Run these commands from `Problem 9(ii)` with a standard TeX Live installation. The additional passes resolve the contents and cross-references.
 
-The original PDF is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. Compile each document separately with two passes of `pdflatex`.
+```sh
+pdflatex -halt-on-error Five-term-progressions.tex
+pdflatex -halt-on-error Five-term-progressions.tex
+pdflatex -halt-on-error Five-term-progressions.tex
+```
+
+SHA-256 digests of the published files are listed below. A local PDF rebuild may differ in timestamps or TeX metadata.
+
+| File | SHA-256 |
+| --- | --- |
+| [Five-term-progressions.pdf](Five-term-progressions.pdf) | `6b3c8d38c56b1d30f9db624e945fd81d133c40731e3dbd321de970dccfbb47b4` |
+| [Five-term-progressions.tex](Five-term-progressions.tex) | `2efd318052084c63e9e56dc586b00ed5db45b41062f29d1c91eaaa2261e700a8` |
