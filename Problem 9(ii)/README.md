@@ -1,6 +1,6 @@
 # Problem 9(ii) · Five-term arithmetic progressions
 
-**Status — partial Lean formalisation.** Lean verifies the decomposition of fourth-order cube duals and the reduction to a simultaneous approximation estimate. That estimate, `GraphRegularity`, remains unproved. This project does not certify an unconditional solution to Problem 9(ii).
+**Status — partial Lean formalisation.** Lean verifies the decomposition of fourth-order cube duals, completion in both coordinates, simultaneous recurrence with a modulus-independent bound, and approximation on sampled boxes. The long-progression estimate `GraphRegularity` remains unproved. This project does not certify an unconditional solution to Problem 9(ii).
 
 Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no five-term arithmetic progression with nonzero common difference. Ben Green asks whether there are absolute constants $c,C>0$ such that
 
@@ -25,6 +25,46 @@ theorem r5_bound_of_graphRegularity (reg : GraphRegularity) :
 - **Order two.** [`order_two_split`](Lean%20formalisation/Green9/OrderTwo.lean) proves the simultaneous approximation statement for second-order duals with no regularity assumption. It combines the large Fourier spectra into one list and constructs a common partition by simultaneous Dirichlet approximation.
 - **Order four.** [`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean) proves an unconditional approximation of the whole list of fourth-order duals by sums of graph averages. At scales $128\le J\le S$ the list of `testBudget J` duals requires at most $S^{2000}$ summands in total. For each dual, the error is at most `fineTol S / 2` at every point.
 - **An obstruction.** [`failure_forces_bad_graphs`](Lean%20formalisation/Green9/Obstruction.lean) proves that if the logarithmic bound fails, every choice of starting scale and length exponent admits a list of graph averages that defeats all common covers at the prescribed accuracy.
+
+## Unconditional results for the graph tests
+
+[GraphSubboxes.lean](Lean%20formalisation/Green9/GraphSubboxes.lean) proves `graph_subboxes` directly for a finite nonempty family of `GraphTest` functions. It requires no regularity or recurrence hypothesis. The theorem combines the following estimates.
+
+### Completing the matrices
+
+[Completion.lean](Lean%20formalisation/Green9/Completion.lean) proves `complete_matrix` for any finite abelian group of order $p$. Suppose at least $p^2/D$ entries are specified, each nonempty row contains at least $p/D$ entries, and the specified entries have compatible total row and column extensions. Each extended line graph $A$ must satisfy $|2A-2A|\le Mp$.
+
+For $L\ge128D^2$, two passes of the construction retain at least $p^2/(16D^2)$ original entries and leave at most $10p^2/L$ positions where the two new extensions may disagree. The new line bound is the explicit polynomial `completionCost M D L`. The amount retained is independent of $L$.
+
+[GraphCompletion.lean](Lean%20formalisation/Green9/GraphCompletion.lean) constructs the initial extensions, removes thin rows from each remainder and repeats the extraction. For $J\ge1$ and $L\ge128(2J)^2$, each test is approximated by a sum of $64J^2$ completed terms, with pointwise error at most $1/J$. A coefficient vanishes at every position outside its agreement domain.
+
+### Choosing common steps
+
+[PowerHits.lean](Lean%20formalisation/Green9/PowerHits.lean) proves simultaneous recurrence for squares and cubes by a finite sequence of increments and a pigeonhole argument. For every $n$ and $\varepsilon>0$, there is a bound $B$ uniform over all moduli $p$ and sets of at most $n$ residues. For each degree $d=2,3$ separately there is $1\le t\le B$ with
+
+$$
+\max_{a\in S} |e_p(t^d a)-1|\le\varepsilon.
+$$
+
+[MixedFlattening.lean](Lean%20formalisation/Green9/MixedFlattening.lean) uses these results, four-row templates and concentration in both coordinates. For $L>2652$, any prescribed finite box side and any positive tolerance, it gives a common positive integer step with a bound independent of $p$. For each pair of side increments separately, at most $884p^2/L$ base pairs fail the mixed phase estimate. The error is measured by chord distance on the unit circle.
+
+[LocalFrequency.lean](Lean%20formalisation/Green9/LocalFrequency.lean) controls the two boundary lines as well. A second step can be chosen after sampling the bases. Its bound is fixed before the side length of the outer box is chosen.
+
+### Approximating a test on a box
+
+The input points may enumerate an arbitrary parent progression. With $K$ sampled bases the mean squared error, averaged over summands and input points, is at most $5/K$. Let $I$ index all completed summands. For an outer box of side $D$, smaller side $N$, substep bound $B$, and phase tolerance $\varepsilon$, the error of replacing the sampled mean by the mean with fixed local frequencies at position $t$ is at most
+
+$$
+6BN/D + t\varepsilon + 5|I|\cdot 894/L.
+$$
+
+Here $N$ denotes the side length in the local theorem. The bound is uniform in the starting point. [LocalForm.lean](Lean%20formalisation/Green9/LocalForm.lean) proves that each resulting term is an average of expressions
+
+$$
+\mathbb E_{0\le v,w<N}\operatorname{Re}\big(F(t+v)G(t+w)H(t+v+w)c(v,w)\big)
+$$
+
+with all four factors bounded in modulus by one. The coefficient $c(v,w)$ is independent of $t$.
 
 ## What remains to prove
 
@@ -55,7 +95,10 @@ $$
 \sum_Q w_Q\sum_{x\in Q}|T(x)-b_{T,Q}|\le S^{-2000}|P|.
 $$
 
-The cover must work for all tests simultaneously. The formalisation uses exact covers and real cube duals. The manuscript uses random progressions and graph-based detection. Its arguments concerning simultaneous recurrence, completion in two coordinates and the control of mixed differences have not been formally connected to this estimate.
+The cover must work for all tests simultaneously. Two gaps remain between the verified estimates and this conclusion.
+
+1. **Quantitative recurrence.** The proof of `uniform_hits` gives a finite bound by iterating a construction along a sequence whose length itself depends on the accuracy. It does not establish a bound of the form $(C n/\varepsilon)^{C n^C}$. The resulting step estimate does not show that the boxes fit inside the available progression with the required logarithmic length ratio.
+2. **Oscillation on a common cover.** The local expression still depends on $t$ through three translated inputs. A proof must bound its oscillation, combine the errors across the family, and give the exact common cover of the parent progression in the statement above. A small error in the mixed phase alone gives no such conclusion.
 
 ## How the proof fits together
 
@@ -93,3 +136,7 @@ The audit checks theorem dependencies across all imported project modules, inclu
 ## Manuscript
 
 The PDF is the supplied draft, unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. To compile the source, run `pdflatex Five-term-progressions.tex` twice in this directory.
+
+### Last verification
+
+The verification log records 113 source module checks and the audit of 709 theorem declarations in 114 project modules, including the aggregate module. The checks ran in stages with a fresh build directory and the pinned dependency cache. The log combines the module checks in dependency order and the final audit output. The same checks are listed in the verification script.

@@ -39,3 +39,18 @@ run_cmd do
 #print axioms Green9.r5_bound_of_graphRegularity
 #print axioms Green9.failure_forces_bad_graphs
 #print axioms Green9.extend_rows
+#print axioms Green9.complete_matrix
+#print axioms Green9.graph_completion
+#print axioms Green9.quad_offsets
+#print axioms Green9.square_hits
+#print axioms Green9.cube_hits
+#print axioms Green9.simultaneous_boxes
+#print axioms Green9.mixed_flattening
+#check Green9.graph_boxes
+#print axioms Green9.graph_boxes
+#print axioms Green9.line_flattening
+#print axioms Green9.graph_frequencies
+#print axioms Green9.sample_boxes
+#print axioms Green9.freeze_box
+#print axioms Green9.graph_subboxes
+#print axioms Green9.frozen_local_form

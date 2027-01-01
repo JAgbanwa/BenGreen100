@@ -274,10 +274,10 @@ def graphFourfold (f : G → G) : Finset (G × G) :=
     (z.1 + z.2.1 - (z.2.2.1 + z.2.2.2),
       f z.1 + f z.2.1 - (f z.2.2.1 + f z.2.2.2))
 
-private def fourFiber (f : G → G) (x : G) : Finset G :=
+def fourFiber (f : G → G) (x : G) : Finset G :=
   univ.filter fun y => (x,y) ∈ graphFourfold f
 
-private lemma mem_fourFiber (f : G → G) (x y : G) :
+lemma mem_fourFiber (f : G → G) (x y : G) :
     y ∈ fourFiber f x ↔ ∃ a b c d,
       a + b - (c + d) = x ∧ f a + f b - (f c + f d) = y := by
   simp [fourFiber, graphFourfold, Prod.exists]
@@ -287,7 +287,7 @@ private lemma four_count (f : G → G) :
   rw [← count_inside univ (graphFourfold f) (subset_univ _), Fintype.sum_prod_type]
   simp only [fourFiber, sum_boole, Nat.cast_id]
 
-private lemma difference_fiber (f : G → G) {M : ℕ}
+lemma difference_fiber (f : G → G) {M : ℕ}
     (hf : (graphFourfold f).card ≤ M * Fintype.card G) (x : G) :
     (univ.image (fun a => f (a + x) - f a)).card ≤ M := by
   let V := univ.image (fun a => f (a + x) - f a)
@@ -309,7 +309,7 @@ private lemma difference_fiber (f : G → G) {M : ℕ}
 
 /-- Translate one argument of a four-term representation to move its
 first coordinate from x to t. The height correction is a first difference. -/
-private lemma four_fiber_bound (f : G → G) {M : ℕ}
+lemma four_fiber_bound (f : G → G) {M : ℕ}
     (hf : (graphFourfold f).card ≤ M * Fintype.card G) (x : G) :
     (fourFiber f x).card ≤ M^2 := by
   have move (t : G) : (fourFiber f x).card ≤ (fourFiber f t).card * M := by

@@ -20,11 +20,23 @@ export LEAN_PATH="$out:$LEAN_PATH"
 lean --version
 for module in Basic Records Counts Gap Extremal Scales Model Projection Cells Transfer \
               Dual Chain Regularity Reduction Refinement Tolerance Unweighted Initial \
-              Assemble Local Subdivision Templates Budgets FromPartition ProgressionPartition \
-              Fourier DualSpectrum SpectralTail Phase LinearPartition OrderTwo Pad \
-              Neighborhood Popular Walks CorrelationPairs Extraction RowSelection SliceBound \
-              Prune Matrix GraphTerms Mask Greedy Combine Pieces TermCount PieceCosts \
-              GraphReduction Obstruction LiftGraph Sumset Fibres Extension
+              Assemble Local Subdivision Templates Budgets FromPartition \
+              ProgressionPartition Fourier DualSpectrum SpectralTail Phase \
+              LinearPartition OrderTwo Pad Neighborhood Popular Walks CorrelationPairs \
+              Extraction RowSelection SliceBound Prune Matrix GraphTerms Mask Greedy \
+              Combine Pieces TermCount PieceCosts GraphReduction Obstruction LiftGraph \
+              Sumset Fibres Extension Corrections QuadTemplates Offsets QuadOffsets \
+              DefectIteration DefectStep QuadControl QuadExceptions PopularDifferences \
+              Rectangles Concentration QuadComparison TransposeSelection Holes \
+              MixedLists ClusterAdd BoxLinear SimultaneousStep SimultaneousBoxes \
+              BoxBudget BoxDilation CompletedAverage PatchBound Patch ShiftCover \
+              ShiftAssignment RichRows ThickColumns Retention Completion Thinning \
+              CompletedPieces PowerIncrements SimultaneousPowers PhaseCollision \
+              RecurrenceChain UniformHits PowerHits MixedFlattening RowFunctions \
+              GraphCompletion GraphBoxes Boundary ShiftMean WindowError WindowApprox \
+              BoxAverages Freeze LineFlattening Rescale LocalFrequency \
+              GraphFrequencies Empirical BoxMarks SampledBoxes BoxApprox SampledApprox \
+              GraphSubboxes LocalForm
 do
   printf 'Checking Green9.%s\n' "$module"
   lean -DwarningAsError=true -o "$out/Green9/$module.olean" "Green9/$module.lean"

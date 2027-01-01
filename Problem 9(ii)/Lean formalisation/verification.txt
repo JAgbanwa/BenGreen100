@@ -53,7 +53,66 @@ Checking Green9.LiftGraph
 Checking Green9.Sumset
 Checking Green9.Fibres
 Checking Green9.Extension
-Checked 476 theorem declarations in 55 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Checking Green9.Corrections
+Checking Green9.QuadTemplates
+Checking Green9.Offsets
+Checking Green9.QuadOffsets
+Checking Green9.DefectIteration
+Checking Green9.DefectStep
+Checking Green9.QuadControl
+Checking Green9.QuadExceptions
+Checking Green9.PopularDifferences
+Checking Green9.Rectangles
+Checking Green9.Concentration
+Checking Green9.QuadComparison
+Checking Green9.TransposeSelection
+Checking Green9.Holes
+Checking Green9.MixedLists
+Checking Green9.ClusterAdd
+Checking Green9.BoxLinear
+Checking Green9.SimultaneousStep
+Checking Green9.SimultaneousBoxes
+Checking Green9.BoxBudget
+Checking Green9.BoxDilation
+Checking Green9.CompletedAverage
+Checking Green9.PatchBound
+Checking Green9.Patch
+Checking Green9.ShiftCover
+Checking Green9.ShiftAssignment
+Checking Green9.RichRows
+Checking Green9.ThickColumns
+Checking Green9.Retention
+Checking Green9.Completion
+Checking Green9.Thinning
+Checking Green9.CompletedPieces
+Checking Green9.PowerIncrements
+Checking Green9.SimultaneousPowers
+Checking Green9.PhaseCollision
+Checking Green9.RecurrenceChain
+Checking Green9.UniformHits
+Checking Green9.PowerHits
+Checking Green9.MixedFlattening
+Checking Green9.RowFunctions
+Checking Green9.GraphCompletion
+Checking Green9.GraphBoxes
+Checking Green9.Boundary
+Checking Green9.ShiftMean
+Checking Green9.WindowError
+Checking Green9.WindowApprox
+Checking Green9.BoxAverages
+Checking Green9.Freeze
+Checking Green9.LineFlattening
+Checking Green9.Rescale
+Checking Green9.LocalFrequency
+Checking Green9.GraphFrequencies
+Checking Green9.Empirical
+Checking Green9.BoxMarks
+Checking Green9.SampledBoxes
+Checking Green9.BoxApprox
+Checking Green9.SampledApprox
+Checking Green9.GraphSubboxes
+Checking Green9.LocalForm
+Checked 709 theorem declarations in 114 modules. Axioms used: [propext, Quot.sound, Classical.choice]
 Green9.problem9ii_iff_r5 :
   Green9.Problem9ii ↔ ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
 Green9.r5_bound_of_local (h : Green9.LocalRegularity) :
@@ -72,3 +131,29 @@ Green9.r5_bound_of_graphRegularity (reg : Green9.GraphRegularity) :
 'Green9.r5_bound_of_graphRegularity' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.failure_forces_bad_graphs' depends on axioms: [propext, Classical.choice, Quot.sound]
 'Green9.extend_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.complete_matrix' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.graph_completion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.quad_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.square_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.cube_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.simultaneous_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.mixed_flattening' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.graph_boxes (S : ℝ) (hS : 128 ≤ S) (B L n N : ℕ) (hb : 1 ≤ B) (hl : 128 * (2 * B) ^ 2 ≤ L) (hL : 3 * 884 < L)
+  (ε : ℝ) (he : 0 < ε) :
+  ∃ Q,
+    ∀ {p : ℕ} [inst : NeZero p] {ι : Type} [inst_1 : Fintype ι],
+      Fintype.card ι ≤ n →
+        ∀ (T : ι → ZMod p → ℝ),
+          (∀ (i : ι), Green9.GraphTest S (T i)) →
+            ∃ s U,
+              1 ≤ s ∧
+                s ≤ Q ∧
+                  (∀ (i : ι) (j : Fin (16 * (2 * B) ^ 2)), Green9.FlatTest s L N ε (U i j)) ∧
+                    ∀ (i : ι) (x : ZMod p), |T i x - ∑ j, U i j x| ≤ 1 / ↑B
+'Green9.graph_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.line_flattening' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.graph_frequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.sample_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.freeze_box' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.graph_subboxes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.frozen_local_form' depends on axioms: [propext, Classical.choice, Quot.sound]
