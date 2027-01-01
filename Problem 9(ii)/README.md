@@ -1,16 +1,31 @@
 # Problem 9(ii) · Five-term arithmetic progressions
 
-Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no nonconstant five-term arithmetic progression. The Lean theorem `Green9.r5_bound` proves that there exist absolute real constants $c,C>0$ such that
+Ben Green asks the following question in *100 Open Problems* (December 2025 update, Section 2, p. 6).
+
+> **Problem 9(ii).** Is $r_5(N) \ll N(\log N)^{-c}$?
+
+**The answer is yes.** [The Lean theorem `Green9.r5_bound`](Lean%20formalisation/Green9/Conclusion.lean#L74-L77) proves this bound unconditionally.
+
+Here $r_5(N)$ is the largest size of a subset of $[N]=\{1,\ldots,N\}$ containing no nonconstant five-term arithmetic progression. The proof gives absolute constants $c,C>0$ such that
 
 $$
-r_5(N) \le C\frac{N}{(\log N)^c}\qquad(N\ge 2).
+r_5(N)\le C\,N(\log N)^{-c}\qquad\text{for every integer }N\ge2.
 $$
 
-[Final theorems](Lean%20formalisation/Green9/Conclusion.lean) · [Statements with only Mathlib imports](Lean%20formalisation/Statements.lean) · [Verification log](Lean%20formalisation/verification.txt) · [Proof of the cover estimate](CommonCover.pdf)
+The theorem establishes the existence of a positive exponent without specifying a numerical value for it.
 
-The exponent $c$ is existential. The recurrence bound used to prove the result is explicit. Independent reproduction of the Lean checks and review of the mathematical argument are welcome.
+[Final theorems](Lean%20formalisation/Green9/Conclusion.lean) · [Mathlib-only statements](Lean%20formalisation/Statements.lean) · [Verification log](Lean%20formalisation/verification.txt) · [Proof of the cover estimate](CommonCover.pdf)
 
-## What the kernel checks
+## Why this is exactly Green’s question
+
+Green defines $[N]$ and $\ll$ on p. 2 and $r_k(N)$ immediately before Problem 9 on p. 6.
+
+| Green’s formulation | Corresponding Lean statement |
+| --- | --- |
+| Subsets of $[N]$ | `A ⊆ Finset.Icc 1 N` includes both endpoints. |
+| No nontrivial five-term progression | [`APFree`](Lean%20formalisation/Green9/Basic.lean#L20-L21) requires $d=0$ whenever $a+id$ belongs to $A$ for all $i=0,1,2,3,4$. A decreasing progression can be read in reverse. |
+| Largest size $r_5(N)$ | [`r5_attained` and `card_le_r5`](Lean%20formalisation/Green9/Extremal.lean#L27-L43) prove that an eligible set attains this size and every eligible set has at most this size. |
+| $r_5(N)\ll N(\log N)^{-c}$ | Both constants are chosen before $N$. The exponent is positive, `Real.log` is the natural logarithm, and division by $(\log N)^c$ equals multiplication by $(\log N)^{-c}$ for $N\ge2$. |
 
 ```lean
 theorem r5_bound :
@@ -18,14 +33,15 @@ theorem r5_bound :
       (r5 N : ℝ) ≤ C * N / (Real.log N) ^ c
 ```
 
-[Extremal.lean](Lean%20formalisation/Green9/Extremal.lean) defines the maximum over the eligible subsets and proves it is attained. The equivalent theorem `five_term_bound` quantifies over each finite subset of the interval. Its progression condition is
+The cutoff $N\ge2$ avoids $\log 1=0$. A bound valid for all sufficiently large $N$ extends to this range by enlarging $C$ over finitely many values. [`problem9ii_iff_r5`](Lean%20formalisation/Green9/Extremal.lean#L46-L59) proves equivalence with the bound on every eligible subset. [`five_term_bound`](Lean%20formalisation/Green9/Conclusion.lean#L78-L85) spells out that version.
 
-$$
-\forall a,d\in\mathbb N,\quad
-\bigl(\forall i<5,\ a+id\in A\bigr)\ \Longrightarrow\ d=0 .
-$$
+A [separate Lean comparison](#independent-statement-check) lists all five terms, defines the maximum again, and uses Mathlib’s `=O[atTop]`. It proves the equivalence in both directions before applying `Green9.problem9ii`.
 
-Positive differences suffice because a decreasing progression can be read in reverse. The theorem has no regularity or recurrence hypothesis.
+## Fresh-clone verification
+
+On 1 January 2027, a fresh clone of [commit `526af10`](https://github.com/JAgbanwa/BenGreen100/commit/526af106890d7fee0194156744556870833879a5) passed Git’s strict integrity check. All 196 tracked Lean files passed with Lean 4.19.0 and warnings treated as errors. The build started with an empty project output directory, used the pinned external dependency cache, and compiled independent modules in parallel.
+
+The axiom audit covered 1,127 theorem declarations across 193 project modules. Lean’s kernel replay checked 1,124 distinct theorems. The three repeated entries were identical copies of automatically generated equation lemmas. No theorem uses `sorry`, `admit` or a project-specific axiom. The only axioms found were `propext`, `Classical.choice` and `Quot.sound`. The proof of the five-term bound also passed a kernel check against a [statement compiled with Mathlib alone](Lean%20formalisation/Statements.lean#L18-L22).
 
 ## Quantitative recurrence
 
@@ -176,10 +192,11 @@ The definition [`APFit`](Lean%20formalisation/Green9/APFit.lean) requires each p
 
 ## Reproduce the checks
 
-With Git and Elan installed, run the following from the repository root.
+With Git and Elan installed, the following commands build the project from a fresh clone.
 
 ```sh
-cd 'Problem 9(ii)/Lean formalisation'
+git clone https://github.com/JAgbanwa/BenGreen100.git
+cd 'BenGreen100/Problem 9(ii)/Lean formalisation'
 ./verify.sh
 ```
 
@@ -187,12 +204,138 @@ The project pins Lean 4.19.0 and Mathlib v4.19.0. With the dependencies and comp
 
 1. [Statements.lean](Lean%20formalisation/Statements.lean) declares two propositions with Mathlib alone. Each project source module is compiled in dependency order.
 2. [Audit.lean](Lean%20formalisation/Audit.lean) traverses the dependencies of every project theorem, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. It also displays the theorem types to expose any hypotheses.
-3. [Replay.lean](Lean%20formalisation/Replay.lean) reads the project objects as data. It constructs a fresh environment containing only external dependencies, replays the safe declarations in Lean's kernel, and checks both proof constants at the types from the separately compiled statements. Lean's replay excludes unsafe and partial implementation declarations. No theorem is excluded. This second check uses the same Lean kernel.
+3. [Replay.lean](Lean%20formalisation/Replay.lean) reads the project objects as data. It constructs a fresh environment containing only external dependencies, replays the safe declarations in Lean’s kernel, and checks both proof constants at the types from the separately compiled statements. Replay excludes unsafe and partial implementation declarations. Every theorem is checked. This second check uses the same Lean kernel.
 
-The [verification log](Lean%20formalisation/verification.txt) combines the clean module checks in dependency order, the audit and the kernel replay. The recorded build used the pinned local dependency cache and ran independent modules in parallel. The audit covered 1,127 theorem declarations across 193 project modules. The kernel replay checked 1,124 distinct theorems. The 3 repeated entries were identical copies of automatically generated equation lemmas.
+The [verification log](Lean%20formalisation/verification.txt) records these checks. The fresh-clone run reproduced the axiom audit and kernel replay output byte for byte. The formal verification applies to the Lean statements. Independent mathematical review of the manuscripts is welcome.
+
+## Independent statement check
+
+`CheckGreen.statement_iff` proves `Green9.Problem9ii ↔ CheckGreen.question`. Its proof was checked with only `Green9.Extremal` and Mathlib’s asymptotics definitions imported, before importing the final theorem. It works for each fixed exponent when converting the numerical inequality to big-O and back. The last line of the proof then uses `Green9.problem9ii` to establish the big-O statement itself.
+
+<details>
+<summary>Show the separately checked Lean proof and reproduction commands</summary>
+
+This additional comparison is separate from `verify.sh`. From the `Lean formalisation` directory, run the following commands to extract and check the Lean code below.
+
+```sh
+lake build Green9
+checkdir=$(mktemp -d)
+sed -n '/^import Green9\.Conclusion$/,/^end CheckGreen$/p' ../README.md > "$checkdir/CheckGreen.lean"
+lake env lean -DwarningAsError=true "$checkdir/CheckGreen.lean"
+```
+
+```lean
+import Green9.Conclusion
+import Mathlib.Analysis.Asymptotics.Defs
+
+open Filter Asymptotics
+namespace CheckGreen
+
+def noFive (A : Finset ℕ) : Prop :=
+  ¬ ∃ a d : ℕ, 0 < d ∧ a ∈ A ∧ a+d ∈ A ∧ a+2*d ∈ A ∧
+    a+3*d ∈ A ∧ a+4*d ∈ A
+
+noncomputable def extremal (n : ℕ) : ℕ := by
+  classical
+  exact ((Finset.Icc 1 n).powerset.filter noFive).sup Finset.card
+
+def question : Prop :=
+  ∃ c : ℝ, 0 < c ∧
+    (fun N => (extremal N : ℝ)) =O[atTop]
+      (fun N : ℕ => (N : ℝ) * (Real.log N) ^ (-c))
+
+theorem noFive_iff (A : Finset ℕ) : noFive A ↔ Green9.APFree A := by
+  constructor
+  · intro h a d ha
+    by_contra hd
+    exact h ⟨a, d, Nat.pos_of_ne_zero hd, by simpa using ha 0 (by decide),
+      by simpa using ha 1 (by decide), ha 2 (by decide), ha 3 (by decide),
+      ha 4 (by decide)⟩
+  · rintro h ⟨a, d, hd, h0, h1, h2, h3, h4⟩
+    apply hd.ne'
+    apply h a d
+    intro i hi
+    have cases5 : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by omega
+    rcases cases5 with rfl | rfl | rfl | rfl | rfl
+    · simpa using h0
+    · simpa using h1
+    · exact h2
+    · exact h3
+    · exact h4
+
+theorem maximum_agrees (N : ℕ) : extremal N = Green9.r5 N := by
+  classical
+  unfold extremal
+  apply le_antisymm
+  · refine Finset.sup_le_iff.mpr ?_
+    intro A h
+    obtain ⟨hs,hf⟩ := Finset.mem_filter.mp h
+    exact Green9.card_le_r5 (Finset.mem_powerset.mp hs) ((noFive_iff A).mp hf)
+  · obtain ⟨A,hs,hf,he⟩ := Green9.r5_attained N
+    rw [he]
+    exact Finset.le_sup (f := Finset.card) (Finset.mem_filter.mpr
+      ⟨Finset.mem_powerset.mpr hs,(noFive_iff A).mpr hf⟩)
+
+theorem uniform_iff_bigO (r : ℕ → ℕ) (c : ℝ) :
+    (∃ C : ℝ, 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+       (r N : ℝ) ≤ C * N / (Real.log N) ^ c) ↔
+    (fun N => (r N : ℝ)) =O[atTop]
+      (fun N : ℕ => (N : ℝ) * (Real.log N) ^ (-c)) := by
+  let g (n : ℕ) := (n : ℝ) * (Real.log n) ^ (-c)
+  have logpos (n : ℕ) (hn : 2 ≤ n) : 0 < Real.log n :=
+    Real.log_pos (by exact_mod_cast (show 1 < n from hn))
+  have gp (n : ℕ) (hn : 2 ≤ n) : 0 < g n :=
+    mul_pos (Nat.cast_pos.mpr (by omega)) (Real.rpow_pos_of_pos (logpos n hn) _)
+  have form (n : ℕ) (hn : 2 ≤ n) (C : ℝ) :
+      C * g n = C * n / (Real.log n) ^ c := by
+    unfold g
+    rw [Real.rpow_neg (logpos n hn).le, ← mul_assoc, div_eq_mul_inv]
+  change _ ↔ (fun n => (r n : ℝ)) =O[atTop] g
+  constructor
+  · rintro ⟨C, _, h⟩
+    refine IsBigO.of_bound C ?_
+    filter_upwards [eventually_ge_atTop (2:ℕ)] with n hn
+    rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (gp n hn).le,
+      form n hn]
+    exact h n hn
+  · intro h
+    obtain ⟨C, hC, hc⟩ := h.exists_pos
+    obtain ⟨M, hM⟩ := eventually_atTop.1 (isBigOWith_iff.mp hc)
+    let ratio (n : ℕ) := (r n : ℝ) / g n
+    obtain ⟨B,hB⟩ := ((Finset.range M).finite_toSet.image ratio).bddAbove
+    refine ⟨max C B, hC.trans_le (le_max_left _ _), fun n hn => ?_⟩
+    rw [← form n hn]
+    by_cases hmn : M ≤ n
+    · have h' := hM n hmn
+      change ‖(r n : ℝ)‖ ≤ C * ‖g n‖ at h'
+      rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (gp n hn).le] at h'
+      exact h'.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (gp n hn).le)
+    · apply (div_le_iff₀ (gp n hn)).mp
+      have hb : ratio n ≤ B := hB ⟨n,Finset.mem_range.mpr (lt_of_not_ge hmn),rfl⟩
+      exact hb.trans (le_max_right _ _)
+
+theorem statement_iff : Green9.Problem9ii ↔ question := by
+  rw [Green9.problem9ii_iff_r5]
+  unfold question
+  simp_rw [maximum_agrees]
+  constructor
+  · rintro ⟨c,C,hc,hC,h⟩
+    exact ⟨c,hc,(uniform_iff_bigO Green9.r5 c).mp ⟨C,hC,h⟩⟩
+  · rintro ⟨c,hc,h⟩
+    obtain ⟨C,hC,hu⟩ := (uniform_iff_bigO Green9.r5 c).mpr h
+    exact ⟨c,C,hc,hC,hu⟩
+
+theorem verified : question := statement_iff.mp Green9.problem9ii
+
+#print axioms statement_iff
+#print axioms verified
+end CheckGreen
+```
+
+</details>
 
 ## Manuscripts
 
 [Five-term-progressions.pdf](Five-term-progressions.pdf) · [Original source](Five-term-progressions.tex) · [CommonCover.pdf](CommonCover.pdf) · [Supplement source](CommonCover.tex)
 
-The original PDF is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. Compile each document separately with two passes of `pdflatex`. The formal verification applies to the Lean statements. The prose, including the discussion of complex inputs in the supplement, is a guide to the argument.
+The original PDF is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. Compile each document separately with two passes of `pdflatex`.
