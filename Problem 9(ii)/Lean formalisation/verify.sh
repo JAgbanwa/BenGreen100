@@ -1,0 +1,29 @@
+#!/bin/sh
+# Use a fresh module directory so local object files cannot mask a source change.
+set -eu
+cd "$(dirname "$0")"
+case "${1-}" in
+  "")
+    # Fetch only the imports used here, together with their transitive dependencies.
+    # shellcheck disable=SC2046
+    lake exe cache get $(sed -n 's/^import \(Mathlib\..*\)$/\1/p' Green9/*.lean | sort -u)
+    exec lake env sh ./verify.sh --offline
+    ;;
+  --offline) : "${LEAN_PATH:?Run in a prepared Lean environment, e.g. lake env}" ;;
+  *) echo "Usage: ./verify.sh [--offline]" >&2; exit 2 ;;
+esac
+out=$(mktemp -d)
+trap 'rm -rf "$out"' EXIT
+trap 'exit 1' INT TERM HUP
+mkdir -p "$out/Green9"
+export LEAN_PATH="$out:$LEAN_PATH"
+lean --version
+for module in Basic Records Counts Gap Extremal Scales Model Projection Cells Transfer \
+              Dual Chain Regularity Reduction Refinement Tolerance Unweighted Initial \
+              Assemble Local Subdivision Templates
+do
+  printf 'Checking Green9.%s\n' "$module"
+  lean -DwarningAsError=true -o "$out/Green9/$module.olean" "Green9/$module.lean"
+done
+lean -DwarningAsError=true -o "$out/Green9.olean" Green9.lean
+lean -DwarningAsError=true Audit.lean

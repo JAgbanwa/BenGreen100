@@ -1,0 +1,34 @@
+Lean (version 4.19.0, x86_64-unknown-linux-gnu, commit 6caaee842e94, Release)
+Checking Green9.Basic
+Checking Green9.Records
+Checking Green9.Counts
+Checking Green9.Gap
+Checking Green9.Extremal
+Checking Green9.Scales
+Checking Green9.Model
+Checking Green9.Projection
+Checking Green9.Cells
+Checking Green9.Transfer
+Checking Green9.Dual
+Checking Green9.Chain
+Checking Green9.Regularity
+Checking Green9.Reduction
+Checking Green9.Refinement
+Checking Green9.Tolerance
+Checking Green9.Unweighted
+Checking Green9.Initial
+Checking Green9.Assemble
+Checking Green9.Local
+Checking Green9.Subdivision
+Checking Green9.Templates
+Checked 300 theorem declarations in 23 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Green9.problem9ii_iff_r5 :
+  Green9.Problem9ii ↔ ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
+Green9.r5_bound_of_local (h : Green9.LocalRegularity) :
+  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
+Green9.r5_bound_of_dualRegularity (reg : Green9.DualRegularity) :
+  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
+'Green9.r5_bound_of_local' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.failure_forces_bad_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.subdivideFrequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Green9.signed_sum_templates' depends on axioms: [propext, Classical.choice, Quot.sound]
