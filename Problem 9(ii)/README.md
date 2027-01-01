@@ -1,32 +1,75 @@
 # Problem 9(ii) · Five-term arithmetic progressions
 
-**Verification status.** Lean proves a common disjoint progression partition with mean oscillation at most $S^{-2000}$ for every one of at most $S^{2000}$ graph tests. The theorem holds for any prescribed minimum child length $L$ once the parent is sufficiently long. The new note gives a proposed proof of the required growth rate for the parent threshold. That rate remains to be verified in Lean, so the project does not yet formally certify Problem 9(ii).
-
-[CommonCover.pdf](CommonCover.pdf) · [CommonCover.tex](CommonCover.tex) · [GraphCover.lean](Lean%20formalisation/Green9/GraphCover.lean) · [Verification log](Lean%20formalisation/verification.txt)
-
-Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no five-term arithmetic progression with nonzero common difference. Ben Green asks whether there are absolute constants $c,C>0$ such that
+Let $r_5(N)$ be the largest size of a subset of $\{1,\ldots,N\}$ containing no nonconstant five-term arithmetic progression. The Lean theorem `Green9.r5_bound` proves that there exist absolute real constants $c,C>0$ such that
 
 $$
 r_5(N) \le C\frac{N}{(\log N)^c}\qquad(N\ge 2).
 $$
 
-[Original manuscript (PDF)](Five-term-progressions.pdf) · [LaTeX source](Five-term-progressions.tex) · [Lean project](Lean%20formalisation/) · [Verification log](Lean%20formalisation/verification.txt)
+[Final theorems](Lean%20formalisation/Green9/Conclusion.lean) · [Statements with only Mathlib imports](Lean%20formalisation/Statements.lean) · [Verification log](Lean%20formalisation/verification.txt) · [Proof of the cover estimate](CommonCover.pdf)
 
-## The implication for five-term progressions
+The exponent $c$ is existential. The recurrence bound used to prove the result is explicit. Independent reproduction of the Lean checks and review of the mathematical argument are welcome.
 
-The following theorem in [GraphReduction.lean](Lean%20formalisation/Green9/GraphReduction.lean) displays the outstanding quantitative premise explicitly.
+## What the kernel checks
 
 ```lean
-theorem r5_bound_of_graphRegularity (reg : GraphRegularity) :
+theorem r5_bound :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
       (r5 N : ℝ) ≤ C * N / (Real.log N) ^ c
 ```
 
-[Extremal.lean](Lean%20formalisation/Green9/Extremal.lean) proves that the conclusion is equivalent to the uniform bound on every progression-free set. Three results explain the scope of the verification.
+[Extremal.lean](Lean%20formalisation/Green9/Extremal.lean) defines the maximum over the eligible subsets and proves it is attained. The equivalent theorem `five_term_bound` quantifies over each finite subset of the interval. Its progression condition is
 
-- **Order two.** [`order_two_split`](Lean%20formalisation/Green9/OrderTwo.lean) proves the simultaneous approximation statement for second-order duals with no regularity assumption. It combines the large Fourier spectra into one list and constructs a common partition by simultaneous Dirichlet approximation.
-- **Order four.** [`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean) proves an unconditional approximation of the whole list of fourth-order duals by sums of graph averages. At scales $128\le J\le S$ the list of `testBudget J` duals requires at most $S^{2000}$ summands in total. For each dual, the error is at most `fineTol S / 2` at every point.
-- **An obstruction.** [`failure_forces_bad_graphs`](Lean%20formalisation/Green9/Obstruction.lean) proves that if the logarithmic bound fails, every choice of starting scale and length exponent admits a list of graph averages that defeats all common covers at the prescribed accuracy.
+$$
+\forall a,d\in\mathbb N,\quad
+\bigl(\forall i<5,\ a+id\in A\bigr)\ \Longrightarrow\ d=0 .
+$$
+
+Positive differences suffice because a decreasing progression can be read in reverse. The theorem has no regularity or recurrence hypothesis.
+
+## Quantitative recurrence
+
+Write $e_p(a)=\exp(2\pi i a/p)$. For any integer $p\ge1$, any set $F\subseteq\mathbb Z/p\mathbb Z$ of size at most $n$, any $\varepsilon>0$, and each fixed $d\in\{2,3\}$, there exists a positive integer $t$ with
+
+$$
+t\le\left(100+n+\left\lceil\frac{n+1}{\varepsilon}\right\rceil\right)^{11\,200\,000(n+1)^2},
+\qquad |e_p(t^d a)-1|\le\varepsilon\quad(a\in F).
+$$
+
+One $t$ works for all $a$ at that degree. The square and cube steps can differ. The bound is uniform in the modulus, including composite moduli.
+
+1. [Detect.lean](Lean%20formalisation/Green9/Detect.lean) expands a product of binomial kernels. Failure of recurrence up to $X$ gives an integer frequency vector $u$ with a large exponential sum and nonzero pairing with the input vector.
+2. [WeylInverse.lean](Lean%20formalisation/Green9/WeylInverse.lean) proves the inverse estimate by differencing. [ManyLags.lean](Lean%20formalisation/Green9/ManyLags.lean) uses collisions of translates to gain the last factor of $X$ in the denominator.
+3. [PivotDescent.lean](Lean%20formalisation/Green9/PivotDescent.lean) replaces a row of an integer matrix and uses an adjugate correction to annihilate its new evaluation. Every earlier zero row stays zero. Squared determinants avoid division in the cyclic group.
+4. [PivotChain.lean](Lean%20formalisation/Green9/PivotChain.lean) counts the nonzero row evaluations. With $K=100+n+\lceil(n+1)/\varepsilon\rceil$ and $R=(K^{20(n+1)})^{40000}$, at most $m$ active rows require search length $R^{14(m+1)}$ and error at most $(m+1)/K$. The entry bound on the matrix stays fixed.
+5. [PowerBudget.lean](Lean%20formalisation/Green9/PowerBudget.lean) starts at the identity matrix and simplifies the exponent. [PowerReturn.lean](Lean%20formalisation/Green9/PowerReturn.lean) combines the estimates. The statement `power_return_explicit` in [Conclusion.lean](Lean%20formalisation/Green9/Conclusion.lean) expands the bound and character in full.
+
+## Preservation of progression lengths
+
+For $S\ge128$ and any desired integer child length $L\ge1$, there is an absolute integer $c_0$ uniform in both parameters such that
+
+$$
+\mathcal B(S,\lceil S^{2000}\rceil,L,S^{-2000})\le (SL)^{S^{c_0}} .
+$$
+
+Here $\mathcal B$ is the explicit parent threshold `graphBound` in [RateGraphDefs.lean](Lean%20formalisation/Green9/RateGraphDefs.lean). The bound is proved by `graph_threshold`. The theorem `common_progression_cover` gives the disjoint partition directly from this length condition.
+
+[Cost.lean](Lean%20formalisation/Green9/Cost.lean) distinguishes bounds polynomial in $S$ from those bounded by $(SL)^{S^{O(1)}}$. Only the former enter variable exponents. In particular a step bound may increase the reciprocal of the next tolerance, while the number of frequencies stays polynomial in $S$. The quadratic dependence on $n+1$ in the recurrence exponent is sufficient for this distinction.
+
+| Choice | Explicit construction | Growth proof |
+| --- | --- | --- |
+| Common line and mixed steps | [RateBounds](Lean%20formalisation/Green9/RateBounds.lean), [RateMixed](Lean%20formalisation/Green9/RateMixed.lean) | [CostSteps](Lean%20formalisation/Green9/CostSteps.lean), [CostMixed](Lean%20formalisation/Green9/CostMixed.lean) |
+| Sampled bases and smaller boxes | [RateSubboxes](Lean%20formalisation/Green9/RateSubboxes.lean) | [CostBudget](Lean%20formalisation/Green9/CostBudget.lean) |
+| Local forms and their averages | [RateLocalDefs](Lean%20formalisation/Green9/RateLocalDefs.lean), [RateLocal](Lean%20formalisation/Green9/RateLocal.lean) | [CostLocal](Lean%20formalisation/Green9/CostLocal.lean) |
+| Full graph family | [RateGraph](Lean%20formalisation/Green9/RateGraph.lean), [RateGraphCover](Lean%20formalisation/Green9/RateGraphCover.lean) | [CostGraph](Lean%20formalisation/Green9/CostGraph.lean) |
+
+Put $e=c_0+2$ and let $\ell$ be the parent length. Under the scale hypotheses $S^{2e}\le\log(2N)$ and $\log(2N)/\log(2\ell)\le S^e$, [CoverLength.lean](Lean%20formalisation/Green9/CoverLength.lean) chooses
+
+$$
+L=\left\lfloor \exp\left(\frac{\log(2\ell)}{S^e}\right)\right\rfloor .
+$$
+
+It verifies $S^{c_0}\log(SL)\le\log\ell$ and $\log(2N)/\log(2L)\le S^{2e}$. Thus the parent is long enough, and every child has the required logarithmic ratio. [RateFinish.lean](Lean%20formalisation/Green9/RateFinish.lean) applies these inequalities before the graph tests are chosen. Sections 8 and 9 of [CommonCover.pdf](CommonCover.pdf) detail the recurrence and its use.
 
 ## Unconditional results for the graph tests
 
@@ -41,12 +84,6 @@ For $L\ge128D^2$, two passes of the construction retain at least $p^2/(16D^2)$ o
 [GraphCompletion.lean](Lean%20formalisation/Green9/GraphCompletion.lean) constructs the initial extensions, removes thin rows from each remainder and repeats the extraction. For $J\ge1$ and $L\ge128(2J)^2$, each test is approximated by a sum of $64J^2$ completed terms, with pointwise error at most $1/J$. A coefficient vanishes at every position outside its agreement domain.
 
 ### Choosing common steps
-
-[PowerHits.lean](Lean%20formalisation/Green9/PowerHits.lean) proves simultaneous recurrence for squares and cubes by a finite sequence of increments and a pigeonhole argument. For every $n$ and $\varepsilon>0$, there is a bound $B$ uniform over all moduli $p$ and sets of at most $n$ residues. For each degree $d=2,3$ separately there is $1\le t\le B$ with
-
-$$
-\max_{a\in S} |e_p(t^d a)-1|\le\varepsilon.
-$$
 
 [MixedFlattening.lean](Lean%20formalisation/Green9/MixedFlattening.lean) uses these results, four-row templates and concentration in both coordinates. For $L>2652$, any prescribed finite box side and any positive tolerance, it gives a common positive integer step with a bound independent of $p$. For each pair of side increments separately, at most $884p^2/L$ base pairs fail the mixed phase estimate. The error is measured by chord distance on the unit circle.
 
@@ -117,15 +154,9 @@ The definition [`APFit`](Lean%20formalisation/Green9/APFit.lean) requires each p
 | Sum the errors over disjoint blocks and transfer to the original graph tests | [`APFit.glue`](Lean%20formalisation/Green9/APGlue.lean), [`graph_fit_interval`](Lean%20formalisation/Green9/APGraph.lean) |
 | Transport by the parent parametrization and recover ordinary cells | [`GraphTest.affine`](Lean%20formalisation/Green9/APNormalize.lean), [`APFit.cells`](Lean%20formalisation/Green9/APCells.lean) |
 
-## The growth rate
+## From the cover to five-term progressions
 
-[CommonCover.pdf](CommonCover.pdf) gives a self-contained argument that at the prescribed list size and accuracy one may take $B=\lceil(SL)^{S^C}\rceil$ for an absolute $C$ and all sufficiently large $S$. Lemmas 2 and 3 supply the quantitative recurrence estimate. Section 7 calculates the cost of the three subdivisions and derives the asserted logarithmic ratio.
-
-[`cover_length`](Lean%20formalisation/Green9/CoverLength.lean) proves the numerical choice of $L$ for this growth rate. [`three_scales`](Lean%20formalisation/Green9/ThreeScales.lean) also checks the intermediate integer lengths. These are arithmetic results. The existing Lean proof of simultaneous recurrence in [PowerHits.lean](Lean%20formalisation/Green9/PowerHits.lean) gives a finite bound. Formal verification of the quantitative recurrence and its propagation through the common steps remains necessary to justify the stated rate in Lean.
-
-## How the proof fits together
-
-Lean verifies each implication below. Establishing any one of these four inputs independently would suffice for the proposed bound.
+[`bounded_graph_decomposition`](Lean%20formalisation/Green9/GraphReduction.lean) proves an unconditional approximation of the whole list of fourth-order duals by sums of graph averages. At scales $128\le J\le S$ the list of `testBudget J` duals requires at most $S^{2000}$ summands in total. For each dual, the error is at most `fineTol S / 2` at every point.
 
 1. [GraphRegularity](Lean%20formalisation/Green9/GraphReduction.lean) supplies a common cover for the graph averages. Summing the errors gives [LocalRegularity](Lean%20formalisation/Green9/Local.lean) for bounded fourth-order duals.
 2. Local splits assemble into [UnweightedRegularity](Lean%20formalisation/Green9/Unweighted.lean), which provides refinements at successively squared scales.
@@ -152,14 +183,16 @@ cd 'Problem 9(ii)/Lean formalisation'
 ./verify.sh
 ```
 
-The project pins Lean 4.19.0 and Mathlib v4.19.0. The script fetches the required Mathlib cache, compiles the project into a fresh temporary directory with warnings treated as errors, and runs [Audit.lean](Lean%20formalisation/Audit.lean). With an existing dependency cache, use `lake env sh ./verify.sh --offline`. The usual `lake build Green9` target is also defined.
+The project pins Lean 4.19.0 and Mathlib v4.19.0. With the dependencies and compiled cache already installed, use `lake env sh ./verify.sh --offline`. The [script](Lean%20formalisation/verify.sh) uses a fresh temporary directory and treats warnings as errors.
 
-The audit checks theorem dependencies across all imported project modules, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. The log also prints the main theorem types because explicit hypotheses do not appear in an axiom report. A successful build establishes the displayed implications while leaving `GraphRegularity` open.
+1. [Statements.lean](Lean%20formalisation/Statements.lean) declares two propositions with Mathlib alone. Each project source module is compiled in dependency order.
+2. [Audit.lean](Lean%20formalisation/Audit.lean) traverses the dependencies of every project theorem, including private theorems. It rejects axioms other than `propext`, `Classical.choice` and `Quot.sound`. It also displays the theorem types to expose any hypotheses.
+3. [Replay.lean](Lean%20formalisation/Replay.lean) reads the project objects as data. It constructs a fresh environment containing only external dependencies, replays the safe declarations in Lean's kernel, and checks both proof constants at the types from the separately compiled statements. Lean's replay excludes unsafe and partial implementation declarations. No theorem is excluded. This second check uses the same Lean kernel.
 
-## Manuscript
+The [verification log](Lean%20formalisation/verification.txt) combines the clean module checks in dependency order, the audit and the kernel replay. The recorded build used the pinned local dependency cache and ran independent modules in parallel. The audit covered 1,127 theorem declarations across 193 project modules. The kernel replay checked 1,124 distinct theorems. The 3 repeated entries were identical copies of automatically generated equation lemmas.
 
-The original `Five-term-progressions.pdf` is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. To compile the source, run `pdflatex Five-term-progressions.tex` twice in this directory. The supplementary proof builds separately with two runs of `pdflatex CommonCover.tex`.
+## Manuscripts
 
-### Last verification
+[Five-term-progressions.pdf](Five-term-progressions.pdf) · [Original source](Five-term-progressions.tex) · [CommonCover.pdf](CommonCover.pdf) · [Supplement source](CommonCover.tex)
 
-The verification log records 153 source module checks and the audit of 877 theorem declarations in 154 project modules, including the aggregate module. The checks ran in stages with a fresh build directory and the pinned dependency cache. The log combines the module checks in dependency order and the final audit output. The same checks are listed in the verification script.
+The original PDF is unchanged. Its SHA-256 digest is `d8af01ee16025c84cead08ce67332f438d86630dd8960a84daa0daac28dcd6cf`. Compile each document separately with two passes of `pdflatex`. The formal verification applies to the Lean statements. The prose, including the discussion of complex inputs in the supplement, is a guide to the argument.

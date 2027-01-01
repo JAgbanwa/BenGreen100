@@ -25,53 +25,29 @@ run_cmd do
       throwError "Unexpected axiom: {ax}"
   logInfo m!"Checked {names.size} theorem declarations in {modules} modules. Axioms used: {seen.axioms}"
 
+#check Green9.power_return
+#check Green9.hitBound_eq
+#check Green9.power_return_explicit
+#print axioms Green9.power_return_explicit
+#check Green9.Cost.target
+#check Green9.graph_threshold
+#check Green9.common_progression_cover
+#check Green9.graphRegularity
+#print axioms Green9.graphRegularity
+#check Green9.localRegularity
+#check Green9.unweightedRegularity
+#check Green9.dualRegularity
 #check Green9.problem9ii_iff_r5
-#check Green9.r5_bound_of_local
-#check Green9.r5_bound_of_dualRegularity
-#print axioms Green9.r5_bound_of_local
-#print axioms Green9.failure_forces_bad_tests
-#print axioms Green9.subdivideFrequencies
-#print axioms Green9.signed_sum_templates
-#check Green9.r5_bound_of_graphRegularity
-#print axioms Green9.order_two_split
-#print axioms Green9.dual4_decomposition
-#print axioms Green9.bounded_graph_decomposition
-#print axioms Green9.r5_bound_of_graphRegularity
-#print axioms Green9.failure_forces_bad_graphs
-#print axioms Green9.extend_rows
-#print axioms Green9.complete_matrix
-#print axioms Green9.graph_completion
-#print axioms Green9.quad_offsets
-#print axioms Green9.square_hits
-#print axioms Green9.cube_hits
-#print axioms Green9.simultaneous_boxes
-#print axioms Green9.mixed_flattening
-#check Green9.graph_boxes
-#print axioms Green9.graph_boxes
-#print axioms Green9.line_flattening
-#print axioms Green9.graph_frequencies
-#print axioms Green9.sample_boxes
-#print axioms Green9.freeze_box
-#print axioms Green9.graph_subboxes
-#print axioms Green9.frozen_local_form
-#print axioms Green9.line_series
-#print axioms Green9.series_cover
-#print axioms Green9.line_cover
-#print axioms Green9.local_lines
-#print axioms Green9.APFit.glue
-#print axioms Green9.APFit.perturb
-#print axioms Green9.APFit.map
-#print axioms Green9.APFit.cells
-#print axioms Green9.series_fit
-#print axioms Green9.lines_fit
-#print axioms Green9.local_fit
-#print axioms Green9.mixture_fit
-#print axioms Green9.graph_fit_interval
-#print axioms Green9.GraphTest.affine
-#check Green9.graph_fit
-#print axioms Green9.graph_fit
-#print axioms Green9.graph_cover
-#check Green9.graph_oscillation
-#print axioms Green9.graph_oscillation
-#print axioms Green9.cover_length
-#print axioms Green9.three_scales
+#check Green9.problem9ii
+#print axioms Green9.problem9ii
+#check Green9.r5_bound
+#print axioms Green9.r5_bound
+#check Green9.five_term_bound
+#print axioms Green9.five_term_bound
+
+/- State the interval, progression, quantifiers and target without project definitions. -/
+example : ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
+    ∀ A : Finset ℕ, A ⊆ Finset.Icc 1 N →
+      (∀ a d : ℕ, (∀ i : ℕ, i < 5 → a + i*d ∈ A) → d = 0) →
+      (A.card : ℝ) ≤ C * N / (Real.log N) ^ c :=
+  Green9.five_term_bound

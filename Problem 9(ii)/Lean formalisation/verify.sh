@@ -6,7 +6,7 @@ case "${1-}" in
   "")
     # Fetch only the imports used here, together with their transitive dependencies.
     # shellcheck disable=SC2046
-    lake exe cache get $(sed -n 's/^import \(Mathlib\..*\)$/\1/p' Green9/*.lean | sort -u)
+    lake exe cache get $(sed -n 's/^import \(Mathlib\..*\)$/\1/p' Statements.lean Green9/*.lean | sort -u)
     exec lake env sh ./verify.sh --offline
     ;;
   --offline) : "${LEAN_PATH:?Run in a prepared Lean environment, e.g. lake env}" ;;
@@ -18,6 +18,7 @@ trap 'exit 1' INT TERM HUP
 mkdir -p "$out/Green9"
 export LEAN_PATH="$out:$LEAN_PATH"
 lean --version
+lean -DwarningAsError=true -o "$out/Statements.olean" Statements.lean
 for module in Basic Records Counts Gap Extremal Scales Model Projection Cells Transfer \
               Dual Chain Regularity Reduction Refinement Tolerance Unweighted Initial \
               Assemble Local Subdivision Templates Budgets FromPartition \
@@ -37,16 +38,23 @@ for module in Basic Records Counts Gap Extremal Scales Model Projection Cells Tr
               BoxAverages Freeze LineFlattening Rescale LocalFrequency \
               GraphFrequencies Empirical BoxMarks SampledBoxes BoxApprox SampledApprox \
               GraphSubboxes LocalForm CoverLength ThreeScales StepPartition APFit \
-              APAverage APMap APGlue \
-              APBlocks APBudget APCells APEmpirical ComplexSeries ParentEnergy \
-              JointSpectrum APFourier ShortCorrelation LineCorrelation \
-              CorrelationSeries LineSeries LineCombination APLines LocalPadding \
-              TruncateSlice PadSlice ComplexExtraction LinePieces LineReplacement \
-              PaddedLines LocalLines LocalFamily APLocal APSample APMixture APGraph \
-              APNormalize BlockMass CommonCover GraphCover OscillationError LineCover
+              APAverage APMap APGlue APBlocks APBudget APCells APEmpirical \
+              ComplexSeries ParentEnergy JointSpectrum APFourier ShortCorrelation \
+              LineCorrelation CorrelationSeries LineSeries LineCombination APLines \
+              LocalPadding TruncateSlice PadSlice ComplexExtraction LinePieces \
+              LineReplacement PaddedLines LocalLines LocalFamily APLocal APSample \
+              APMixture APGraph APNormalize BlockMass CommonCover GraphCover \
+              OscillationError LineCover PivotRelation PivotHeight PivotCorrection \
+              PivotError PivotDescent PivotChain RateDefs PowerBudget WeylLags \
+              WeylDenominator WeylStep ManyLagsCore ManyLags WeylLift WeylInverse \
+              DetectKernel DetectCore Detect PowerReturn RateBounds RateMixed \
+              RateBoxes RateLines RateFrequencies RateSubboxes RateLocalDefs \
+              RateGraphDefs RateBudget RateLocal RateGraph Cost CostSteps CostBudget \
+              RateGraphCover RateFinish CostLocal CostMixed CostGraph Conclusion
 do
   printf 'Checking Green9.%s\n' "$module"
   lean -DwarningAsError=true -o "$out/Green9/$module.olean" "Green9/$module.lean"
 done
 lean -DwarningAsError=true -o "$out/Green9.olean" Green9.lean
 lean -DwarningAsError=true Audit.lean
+lean -DwarningAsError=true --run Replay.lean

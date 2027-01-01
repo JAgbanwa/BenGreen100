@@ -4,7 +4,7 @@ import Green9.Projection
 import Green9.Scales
 
 /-!
-# The remaining analytic statement, formulated independently of AP-freeness
+# Joint approximation independent of AP-freeness
 
 The predicates below describe estimates at a finite scale J. There is no
 axiom declaring that they hold. Only the implications are proved here.
@@ -51,7 +51,7 @@ def RegularAt {p : ℕ} [NeZero p] (N : ℕ) (f : ZMod p → ℝ) (J D : ℝ) : 
   ∀ ts : Fin (testBudget J) → ZMod p → ℝ,
     (∀ j, ts j ∈ dualTests p) → ApproxOnCells N f J D ts
 
-/-- Open input of this formalisation. The same d controls the required
+/-- Joint approximation property. The same d controls the required
 ambient size and the logarithmic length ratio in the cells. The hypothesis
 only concerns joint approximation of fourth-order dual functions.
 It contains neither an AP-free condition nor a bound for r₅. -/

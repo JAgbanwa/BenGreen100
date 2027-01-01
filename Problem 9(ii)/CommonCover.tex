@@ -24,7 +24,7 @@
 \begin{document}
 \maketitle
 \begin{abstract}
-We give a disjoint progression partition with simultaneous mean oscillation bounds for the graph averages in Problem 9(ii). After localizing the two shift variables, we handle the resulting three-input averages in two more subdivisions. The last subdivision uses one Fourier spectrum for the entire list. An elementary recurrence argument keeps all three losses in length polynomial on a logarithmic scale. Lean verifies the simultaneous oscillation estimate for any prescribed minimum length, with a uniform threshold on the parent. The proof of the quantitative rate is given here on paper.
+We give a disjoint progression partition with simultaneous mean oscillation bounds for the graph averages in Problem 9(ii). After localizing the two shift variables, we handle the resulting three-input averages in two more subdivisions. The last subdivision uses one Fourier spectrum for the entire list. An elementary recurrence argument keeps all three losses in length polynomial on a logarithmic scale. We also give the explicit cyclic recurrence estimate used in the Lean proof and track its effect on the minimum length of every child progression. The accompanying formalization proves the logarithmic bound for five-term progression-free sets.
 \end{abstract}
 
 \section{Statement and scales}
@@ -448,17 +448,153 @@ $\sum_Q v_Q=\one_P$, including outside the parent. Therefore
 \]
 This is the oscillation inequality in \texttt{Green9.GraphRegularity} with exactly the same cover for every $i$.
 
-\section{Scope of the Lean verification}
+\section{An explicit cyclic recurrence bound}\label{explicit}
 
-Theorem~\ref{main} is a proposed proof for review. The accompanying Lean project proves an unconditional oscillation theorem with a uniform parent threshold. Its precise scope is as follows.
+For the application in this paper we can work entirely in the cyclic group. We give the quantitative version checked in Lean. It replaces the real-vector recurrence argument in Section~2 and keeps every row of the integer matrix at the original height. Write
+\[
+  \Delta(z)=|\ep(z)-1| \qquad (z\in G).
+\]
+In particular $\Delta(z+w)\le\Delta(z)+\Delta(w)$ and
+$\Delta(kz)\le |k|\Delta(z)$ for $k\in\Z$.
 
-\begin{enumerate}
-\item \texttt{series\_fit} controls the joint spectrum and the discarded mean square on the full parent block. The partition consists of ordinary progressions, with membership in exactly one child for each parent point.
-\item \texttt{lines\_fit} and \texttt{local\_fit} give such a partition for bounded sums of line averages and then for the three-input expressions \eqref{lower}. The threshold is chosen before the side length and the particular family of inputs.
-\item \texttt{APFit.glue}, \texttt{APFit.perturb} and \texttt{APFit.cells} verify how to combine blocks, charge a global error once, and pass to the normalized indicator formulation.
-\item \texttt{graph\_fit} applies these arguments to the original graph tests. At each $S\ge128$, for any finite list budget $n$, any $\varepsilon>0$ and any $L\ge1$, there exists a threshold $B$ such that every qualifying parent with $\ell\ge B$ has a common disjoint partition of minimum length $L$ with mean absolute error at most $\varepsilon$ for each test. The threshold is chosen before $p,N,P$ and the tests. The theorem \texttt{graph\_oscillation} gives the normalized cell formulation with the budget $S^{2000}$ and accuracy $S^{-2000}$.
-\item \texttt{cover\_length} verifies the final numerical choice of $L$, including the rounding and the logarithmic ratio. The theorem \texttt{three\_scales} constructs all three integer lengths satisfying \eqref{sizes} and the required ratio.
-\end{enumerate}
+\begin{theorem}\label{cyclicreturn}
+Let $p\ge1$ be any integer, $F\subseteq\Z/p\Z$, $|F|\le n$, $\varepsilon>0$ and $d\in\{2,3\}$. With
+\[
+ K=100+n+\left\lceil\frac{n+1}{\varepsilon}\right\rceil
+\]
+there is an integer $t$ satisfying
+\[
+ 1\le t\le K^{11\,200\,000(n+1)^2},
+ \qquad \Delta(t^d a)\le\varepsilon\quad(a\in F).
+\]
+The choice is simultaneous in $a$ for each fixed $d$.
+\end{theorem}
 
-The remaining formal question is the growth of $B$. For the stated budget and accuracy the written argument proves that $B=\lceil(SL)^{S^C}\rceil$ suffices, by the recurrence estimates in Lemmas~\ref{weyl} and~\ref{recur} and the cost calculation through \eqref{threshold}. The current Lean recurrence proof gives a finite bound without this rate. Thus \texttt{GraphRegularity} remains an explicit input to the Lean deduction of the bound for $r_5$.
+We first prove two estimates used at every stage. We denote the length of a search by $X\ge1$ and the number of coordinates by $r\le n$.
+
+\paragraph{A large sum from a missed return.}
+Take $x\in G^r$. Suppose that for each $1\le j\le X$ some coordinate satisfies $\Delta(j^d x_i)>1/K$. Set $H=K^{20(r+1)}$ and
+\[
+  W(z)=\prod_{i=1}^{r}\left(\frac{1+\ep(z_i)}{2}\right)^{K^6}
+      =\sum_f w_f\ep(f\cdot z).
+\]
+The binomial expansion gives nonnegative weights of sum one on
+$\{0,\ldots,K^6\}^r$, whose size is at most $H/4$. The squared modulus of each factor before exponentiation is $1-\Delta(z_i)^2/4$. Thus
+\[
+ |W(j^d x)|^2\le \exp(-K^4/4)\le 1/H
+\]
+since $r\le K$ and $K\ge100$. Expand the square and sum in $j$. The diagonal contributes $X\sum_f w_f^2\ge4X/H$, whereas the total is at most $X/H$. Some difference $u=f-g$ therefore satisfies
+\[
+ \operatorname{Re}\sum_{j=1}^X \ep(j^d u\cdot x)<-X/H,\qquad
+ |u_i|\le K^{20}.
+\]
+In particular $u\cdot x\ne0$ in $G$. This last fact is needed to choose a row to replace.
+
+\paragraph{Recovering the full power of the search length.}
+For a polynomial phase with leading coefficient $\alpha\in G$ and degree at most $s$, suppose the exponential sum over $1,\ldots,X$ has modulus at least $X/H$, with $H\ge2$. We use
+\begin{equation}\label{chord-inverse}
+ 1\le b\le H^{C_s},\qquad X^s\Delta(b\alpha)\le H^{C_s},
+ \qquad (C_1,C_2,C_3)=(2,300,40000).
+\end{equation}
+Only monomials are needed at degree three. For $s=1$, multiplication by $\ep(\alpha)-1$ telescopes the sum and $b=1$ suffices.
+
+Here is the amplification step in chord distance. If $U\subseteq[X]_0$,
+$|U|\ge X/P$, $P\ge2$, $X\ge P^{10}$, $0<\tau\le P^{-10}$ and
+$\Delta(h\gamma)\le\tau$ on $U$, then
+\[
+ 1\le q\le P^{10},\qquad X\Delta(q\gamma)\le P^{10}\tau
+\]
+for some integer $q$. Indeed, let $J=\lceil 3P\rceil$. For every positive integer $v$ with $Jv\le X$, the $J$ translates $U+iv$, $0\le i<J$, lie in $[2X]_0$ and have total size greater than $2X$. A collision gives $\Delta(kv\gamma)\le2\tau$ for some $1\le k\le J$. First use $v=1$ and call the resulting integer $q$. Write $\beta=\Delta(q\gamma)\le2\tau$. If $X\beta>7J^2\tau$, put $w=\lceil 5\tau/\beta\rceil$. Then
+\[
+ 5\tau\le w\beta\le7\tau,\qquad Jwq\le X.
+\]
+Use the collision again with $v=wq$. Since $kw\beta\le7J\tau\le1/2$,
+we obtain the contradiction $2\tau\ge\Delta(kwq\gamma)\ge kw\beta/2\ge5\tau/2$.
+The lower bound follows by factoring $z^m-1$ for $z=\ep(q\gamma)$ and using $|z^i-1|\le i\beta$ in the geometric sum. Finally $7J^2\le P^{10}$.
+
+To pass from $s$ to $s+1$, write $C=C_s$. For $X\le H^{44C+48}$ take $b=1$, since $\Delta\le2$ and $C_{s+1}\ge (44C+48)(s+1)+1$.
+Otherwise, the squared modulus of the sum is at most twice the sum of the moduli of its correlations at lags $0\le h<X$. At least $X/H^4$ lags have correlation of modulus at least $X/H^4$, by bounding each modulus by $X$. For each of these lags the actual length $X-h$ is at least $X/H^4$. Apply the degree-$s$ estimate at parameter $H^4$ to that correlation. Pigeonholing the denominator gives a common $b_0\le H^{4C}$ for at least $X/P$ lags, where
+\[
+ P=H^{4C+4},\qquad \gamma=b_0(s+1)\alpha,\qquad
+ \Delta(h\gamma)\le\tau=H^{4C+4s}/X^s.
+\]
+For $s=1,2$ we have $P^{10}\le X$ and $P^{10}\tau\le1$. Amplification gives \eqref{chord-inverse} at degree $s+1$ with $b=qb_0(s+1)$.
+
+\begin{proof}[Proof of Theorem~\ref{cyclicreturn}]
+Fix the single height
+\[
+ R=\left(K^{20(n+1)}\right)^{40000}.
+\]
+The two estimates imply that a missed return for $x$ up to $X$ supplies $u\in\Z^r$ and an integer $b$ with
+\begin{equation}\label{miss}
+ |u_i|\le K^{20},\qquad u\cdot x\ne0,\qquad
+ 1\le b\le R,\qquad X^d\Delta(bu\cdot x)\le R.
+\end{equation}
+Consider an integer $r\times r$ matrix $A$ with nonzero determinant and entries of magnitude at most $K^{20}$. Its determinant and all cofactors have magnitude at most $K^{21r}\le R$ by expansion over permutations. For $a\in G^r$, call a row $j$ active when $A_j\cdot a\ne0$ in $G$. We prove by strong induction on $m$ that if at most $m$ rows are active, then for some $t$ we have
+\begin{equation}\label{pivot-target}
+ 1\le t\le R^{14(m+1)},\qquad \Delta(t^d a_i)\le(m+1)/K\quad(1\le i\le r).
+\end{equation}
+
+Write $D=\det A$, $T=R^{14m}$, $X=R^{12}T$ and $x=(D^2)^d a$. If the search for $x$ succeeds at $j\le X$ with error $1/K$, take $t=D^2 j\le R^{14}T$. Otherwise use \eqref{miss}. If $A[j\leftarrow u]$ denotes row replacement, the adjugate identity gives
+\[
+ \sum_j\det(A[j\leftarrow u])\,(A_j\cdot a)=D(u\cdot a).
+\]
+The right side is nonzero in $G$ since multiplying it by $D^{2d-1}$ gives $u\cdot x\ne0$. Some active row $j$ therefore gives a matrix $B=A[j\leftarrow u]$ with $E=\det B\ne0$ in $\Z$. This already rules out a miss for $m=0$.
+
+Set $q=bE^2$ and let $v$ be column $j$ of $\operatorname{adj}(B)$. Define
+\[
+ y=q^d x-q^{d-1}E v\, (b u\cdot x).
+\]
+Since $Bv=E e_j$, row $j$ evaluates to zero on $y$ and every previously inactive row remains zero. The squared determinants permit both steps even if the group has torsion sharing factors with $D$ or $E$. There is no inversion modulo $p$.
+
+The entries of $B$ are still bounded by $K^{20}$. Its number of active rows for $y$ is strictly less than $m$. The induction hypothesis supplies $1\le s\le T$ with $\Delta(s^d y_i)\le m/K$. Put $t=D^2qs$. We have $q\le R^3$, $t\le R^5 T$ and $|q^{d-1}E v_i|\le R^8$. Hence
+\[
+ \Delta(t^d a_i)\le\Delta(s^d y_i)+T^d R^8\frac{R}{X^d}
+ \le \frac mK+R^{9-12d}\le\frac{m+1}{K}.
+\]
+This proves \eqref{pivot-target}. Start with $A=I$, enumerate $F$ by $a$ and take $m=n$. Then $(n+1)/K\le\varepsilon$ and
+\[
+ R^{14(n+1)}=K^{20\cdot40000\cdot14(n+1)^2}
+             =K^{11\,200\,000(n+1)^2}.
+\]
+The empty set also admits $t=1$.
+\end{proof}
+
+\section{How the recurrence preserves the lengths}
+
+The files \texttt{PowerReturn.lean} and \texttt{PowerBudget.lean} give Theorem~\ref{cyclicreturn}. Its use in the graph argument depends on which parameters can enter the exponent. Fix $S\ge128$ and a desired child length $L\ge1$. The Lean proof distinguishes two bounds, each uniform over all $S,L$:
+\[
+  \text{polynomial in the scale}\quad S^{O(1)},\qquad
+  \text{allowed length cost}\quad (SL)^{S^{O(1)}}.
+\]
+For a length cost the formal witness is an integer exponent $d_0$ with $d_0\le S^c$ for one absolute integer $c$. Addition, multiplication and rounding up preserve the class. Raising a length cost to an integer power polynomial in $S$ preserves it, since the two exponents multiply. In particular, if $n$ is polynomial in $S$ and $1/\varepsilon$ is an allowed length cost, then $K$ in Theorem~\ref{cyclicreturn} is an allowed length cost and $11\,200\,000(n+1)^2$ is polynomial in $S$. This proves the estimate called \texttt{Cost.hit}.
+
+\paragraph{The order of choices.}
+In the mixed difference argument a cubic return is used after a quadratic one. The bound on the cubic step is fixed first. For a side length $U$ and accuracy $\eta$, this bound is the one in Theorem~\ref{cyclicreturn} for $n$ frequencies and tolerance $\eta/(2(U^2+1))$. The bound controls the tolerance needed at the quadratic stage. The quadratic list has size at most $16nM^2$, where $M$ bounds the line complexity. Both list sizes are polynomial in $S$, independently of $U$. The geometric amplification factors are polynomial in the previously bounded steps and the side length. The remaining Dirichlet exponent counts templates, independently of the side length. This is the order in \texttt{RateMixed.lean} and \texttt{CostSteps.lean}.
+
+Similarly, the line step for sampled bases has a bound fixed before the large box side is chosen. The error from the boundary then determines how large that side must be. In the last Fourier subdivision the number of frequencies is controlled by the original accuracy and list size. The threshold for local expressions is fixed before sampling their mixtures on the particular blocks. The bounds in \texttt{RateLocalDefs.lean} and \texttt{RateGraphDefs.lean} give the corresponding integer choices.
+
+\paragraph{The parent threshold.}
+Let $\mathcal B(S,n,L,\varepsilon)$ denote \texttt{graphBound}. With $M_0$ the local length, $C_0$ the sampled line step bound and $Q_0$ the initial step bound, the final expression is
+\[
+ \mathcal B=Q_0+C_0 Q_0 M_0+1+L+2 .
+\]
+Each of $M_0,C_0,Q_0$ is an allowed length cost at $n=\lceil S^{2000}\rceil$, $\varepsilon=S^{-2000}$. Thus \texttt{Cost.target} gives one absolute integer $c_0$ such that
+\[
+ \mathcal B(S,\lceil S^{2000}\rceil,L,S^{-2000})\le (SL)^{S^{c_0}} .
+\]
+The theorem \texttt{rate\_graph\_fit} applies whenever $\ell\ge\mathcal B$. It gives a disjoint partition of the entire parent, with minimum child length $L$ and the mean error bound for each test. Set $e_0=c_0+2$. As in Section~7, take $L=\lfloor\exp(\log(2\ell)/S^{e_0})\rfloor$. The lemma \texttt{cover\_length} gives both
+\[
+ S^{c_0}\log(SL)\le\log\ell,\qquad
+ \frac{\log(2N)}{\log(2L)}\le S^{2e_0}.
+\]
+The first inequality pays for the construction, while the second controls every child. Neither the sets of frequencies nor the number of blocks introduces an extra factor into the exponent.
+
+\paragraph{Formal conclusion.}
+The Lean graph tests use real $f$ in \eqref{test}, which suffices for the application, and allow complex $c$. The file \texttt{Conclusion.lean} proves \texttt{Green9.graphRegularity} and then applies the reduction to obtain
+\[
+  \exists\, c,C>0\quad\forall N\ge2,\qquad
+     r_5(N)\le C N/(\log N)^c.
+\]
+The theorem \texttt{Green9.five\_term\_bound} spells out the interval and the progression condition. The exponent in this conclusion is existential. The file \texttt{Statements.lean} states both Theorem~\ref{cyclicreturn} and the five-term bound using only Mathlib imports. The verification script checks the proofs against these statements after replaying the project declarations in Lean's kernel.
 \end{document}

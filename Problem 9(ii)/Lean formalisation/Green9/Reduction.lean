@@ -2,7 +2,7 @@ import Green9.Regularity
 import Mathlib.NumberTheory.Bertrand
 
 /-!
-# An explicit reduction, not a proof of DualRegularity
+# Reduction to DualRegularity
 
 This file uses a named proposition as an argument to the main implication.
 It also gives a precise unconditional obstruction that would
@@ -65,7 +65,7 @@ theorem failure_forces_bad_tests (hfail : ¬Problem9ii) {K : ℝ} (hK : 128 ≤ 
   exact ⟨N,p,‹Fact p.Prime›,hn,hlo,hu,c,J,A,hc,hcd,hj,hb,hr.1,hw,
     record_controlled (by omega) hlo hc hr hw,hnr⟩
 
-/-- The outstanding analytic hypothesis is an explicit argument. -/
+/-- Deduce the bound from joint dual approximation. -/
 theorem problem9ii_of_dualRegularity (reg : DualRegularity) : Problem9ii := by
   by_contra hfail
   obtain ⟨K,d,hK,hd,H⟩ := reg

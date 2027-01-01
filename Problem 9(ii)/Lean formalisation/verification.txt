@@ -152,99 +152,101 @@ Checking Green9.CommonCover
 Checking Green9.GraphCover
 Checking Green9.OscillationError
 Checking Green9.LineCover
-Checked 877 theorem declarations in 154 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Checking Green9.PivotRelation
+Checking Green9.PivotHeight
+Checking Green9.PivotCorrection
+Checking Green9.PivotError
+Checking Green9.PivotDescent
+Checking Green9.PivotChain
+Checking Green9.RateDefs
+Checking Green9.PowerBudget
+Checking Green9.WeylLags
+Checking Green9.WeylDenominator
+Checking Green9.WeylStep
+Checking Green9.ManyLagsCore
+Checking Green9.ManyLags
+Checking Green9.WeylLift
+Checking Green9.WeylInverse
+Checking Green9.DetectKernel
+Checking Green9.DetectCore
+Checking Green9.Detect
+Checking Green9.PowerReturn
+Checking Green9.RateBounds
+Checking Green9.RateMixed
+Checking Green9.RateBoxes
+Checking Green9.RateLines
+Checking Green9.RateFrequencies
+Checking Green9.RateSubboxes
+Checking Green9.RateLocalDefs
+Checking Green9.RateGraphDefs
+Checking Green9.RateBudget
+Checking Green9.RateLocal
+Checking Green9.RateGraph
+Checking Green9.Cost
+Checking Green9.CostSteps
+Checking Green9.CostBudget
+Checking Green9.RateGraphCover
+Checking Green9.RateFinish
+Checking Green9.CostLocal
+Checking Green9.CostMixed
+Checking Green9.CostGraph
+Checking Green9.Conclusion
+Checked 1127 theorem declarations in 193 modules. Axioms used: [propext, Quot.sound, Classical.choice]
+Green9.power_return (n d : ℕ) (hd : d = 2 ∨ d = 3) (ε : ℝ) (he : 0 < ε) {p : ℕ} [NeZero p] (S : Finset (ZMod p)) :
+  S.card ≤ n → ∃ t, 1 ≤ t ∧ t ≤ Green9.hitBound n ε ∧ Green9.maxPhase S t d ≤ ε
+Green9.hitBound_eq (n : ℕ) (ε : ℝ) : Green9.hitBound n ε = Green9.resolution n ε ^ (11200000 * (n + 1) ^ 2)
+Green9.power_return_explicit (n d : ℕ) :
+  d = 2 ∨ d = 3 →
+    ∀ (ε : ℝ),
+      0 < ε →
+        ∀ (p : ℕ) [inst : NeZero p] (F : Finset (ZMod p)),
+          F.card ≤ n →
+            ∃ t,
+              1 ≤ t ∧
+                t ≤ (100 + n + ⌈(↑n + 1) / ε⌉₊) ^ (11200000 * (n + 1) ^ 2) ∧
+                  ∀ a ∈ F, ‖ZMod.stdAddChar (↑t ^ d * a) - 1‖ ≤ ε
+'Green9.power_return_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.Cost.target : Green9.LengthCost fun x => ↑(Green9.graphBound x.S ⌈x.S ^ 2000⌉₊ x.L (1 / x.S ^ 2000))
+Green9.graph_threshold :
+  ∃ c, ∀ (S : ℝ), 128 ≤ S → ∀ (L : ℕ), 1 ≤ L → ↑(Green9.graphBound S ⌈S ^ 2000⌉₊ L (1 / S ^ 2000)) ≤ (S * ↑L) ^ S ^ c
+Green9.common_progression_cover :
+  ∃ c,
+    ∀ (S : ℝ),
+      128 ≤ S →
+        ∀ (L : ℕ),
+          1 ≤ L →
+            ∀ (N p : ℕ) [inst : Fact (Nat.Prime p)],
+              N < p →
+                ∀ (a q l : ℕ),
+                  0 < q →
+                    (S * ↑L) ^ S ^ c ≤ ↑l →
+                      Green9.progression a q l ⊆ Finset.Icc 1 N →
+                        ∀ (ι : Type) [inst_1 : Fintype ι],
+                          ↑(Fintype.card ι) ≤ S ^ 2000 →
+                            ∀ (T : ι → ZMod p → ℝ),
+                              (∀ (i : ι), Green9.GraphTest S (T i)) →
+                                Green9.APFit (Green9.progression a q l) (fun i x => T i ↑x) L (1 / S ^ 2000)
+Green9.graphRegularity : Green9.GraphRegularity
+'Green9.graphRegularity' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.localRegularity : Green9.LocalRegularity
+Green9.unweightedRegularity : Green9.UnweightedRegularity
+Green9.dualRegularity : Green9.DualRegularity
 Green9.problem9ii_iff_r5 :
   Green9.Problem9ii ↔ ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
-Green9.r5_bound_of_local (h : Green9.LocalRegularity) :
-  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
-Green9.r5_bound_of_dualRegularity (reg : Green9.DualRegularity) :
-  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
-'Green9.r5_bound_of_local' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.failure_forces_bad_tests' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.subdivideFrequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.signed_sum_templates' depends on axioms: [propext, Classical.choice, Quot.sound]
-Green9.r5_bound_of_graphRegularity (reg : Green9.GraphRegularity) :
-  ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
-'Green9.order_two_split' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.dual4_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.bounded_graph_decomposition' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.r5_bound_of_graphRegularity' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.failure_forces_bad_graphs' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.extend_rows' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.complete_matrix' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.graph_completion' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.quad_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.square_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.cube_hits' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.simultaneous_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.mixed_flattening' depends on axioms: [propext, Classical.choice, Quot.sound]
-Green9.graph_boxes (S : ℝ) (hS : 128 ≤ S) (B L n N : ℕ) (hb : 1 ≤ B) (hl : 128 * (2 * B) ^ 2 ≤ L) (hL : 3 * 884 < L)
-  (ε : ℝ) (he : 0 < ε) :
-  ∃ Q,
-    ∀ {p : ℕ} [inst : NeZero p] {ι : Type} [inst_1 : Fintype ι],
-      Fintype.card ι ≤ n →
-        ∀ (T : ι → ZMod p → ℝ),
-          (∀ (i : ι), Green9.GraphTest S (T i)) →
-            ∃ s U,
-              1 ≤ s ∧
-                s ≤ Q ∧
-                  (∀ (i : ι) (j : Fin (16 * (2 * B) ^ 2)), Green9.FlatTest s L N ε (U i j)) ∧
-                    ∀ (i : ι) (x : ZMod p), |T i x - ∑ j, U i j x| ≤ 1 / ↑B
-'Green9.graph_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.line_flattening' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.graph_frequencies' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.sample_boxes' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.freeze_box' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.graph_subboxes' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.frozen_local_form' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.line_series' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.series_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.line_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.local_lines' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.APFit.glue' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.APFit.perturb' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.APFit.map' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.APFit.cells' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.series_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.lines_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.local_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.mixture_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.graph_fit_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.GraphTest.affine' depends on axioms: [propext, Classical.choice, Quot.sound]
-Green9.graph_fit (S : ℝ) (hS : 128 ≤ S) (n L : ℕ) (hL : 0 < L) (ε : ℝ) (he : 0 < ε) :
-  ∃ B,
-    ∀ {N p : ℕ} [inst : Fact (Nat.Prime p)],
-      N < p →
-        ∀ (a q l : ℕ),
-          0 < q →
-            B ≤ l →
-              Green9.progression a q l ⊆ Finset.Icc 1 N →
-                ∀ {ι : Type} [inst_1 : Fintype ι],
-                  Fintype.card ι ≤ n →
-                    ∀ (T : ι → ZMod p → ℝ),
-                      (∀ (i : ι), Green9.GraphTest S (T i)) →
-                        Green9.APFit (Green9.progression a q l) (fun i x => T i ↑x) L ε
-'Green9.graph_fit' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.graph_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
-Green9.graph_oscillation (S : ℝ) (hS : 128 ≤ S) (L : ℕ) (hL : 0 < L) :
-  ∃ B,
-    ∀ {N p : ℕ} [inst : Fact (Nat.Prime p)],
-      N < p →
-        ∀ (a q l : ℕ),
-          0 < q →
-            B ≤ l →
-              Green9.progression a q l ⊆ Finset.Icc 1 N →
-                ∀ {ι : Type} [inst_1 : Fintype ι],
-                  ↑(Fintype.card ι) ≤ S ^ 2000 →
-                    ∀ (T : ι → ZMod p → ℝ),
-                      (∀ (i : ι), Green9.GraphTest S (T i)) →
-                        ∃ m v b,
-                          (∀ (k : Fin m), Green9.GoodCell N p (Real.log (2 * ↑N) / Real.log (2 * ↑L)) (v k)) ∧
-                            (∀ (x : ZMod p), ∑ k, v k x = Green9.indicator p (Green9.progression a q l) x) ∧
-                              ∀ (i : ι),
-                                Green9.oscillation v (b i) (T i) 1 ≤
-                                  1 / S ^ 2000 *
-                                    Finset.univ.expect fun x => Green9.indicator p (Green9.progression a q l) x
-'Green9.graph_oscillation' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.cover_length' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Green9.three_scales' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.problem9ii : Green9.Problem9ii
+'Green9.problem9ii' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.r5_bound : ∃ c C, 0 < c ∧ 0 < C ∧ ∀ (N : ℕ), 2 ≤ N → ↑(Green9.r5 N) ≤ C * ↑N / Real.log ↑N ^ c
+'Green9.r5_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Green9.five_term_bound :
+  ∃ c C,
+    0 < c ∧
+      0 < C ∧
+        ∀ (N : ℕ),
+          2 ≤ N →
+            ∀ A ⊆ Finset.Icc 1 N, (∀ (a d : ℕ), (∀ i < 5, a + i * d ∈ A) → d = 0) → ↑A.card ≤ C * ↑N / Real.log ↑N ^ c
+'Green9.five_term_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+Kernel checked Green9.power_return_explicit against PowerReturnClaim from Statements.lean.
+Kernel checked Green9.five_term_bound against FiveTermClaim from Statements.lean.
+Kernel replay passed for 1124 distinct theorems in 193 modules.
+Found 3 identical copies of theorem declarations.
+Replayed 1368 declarations. Skipped 776 unsafe or partial declarations.

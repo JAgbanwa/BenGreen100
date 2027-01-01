@@ -20,15 +20,15 @@ variable {G : Type} [AddCommGroup G] [DecidableEq G]
 private def alternating (t : G × G × G × G) : G :=
   t.1 - t.2.1 + t.2.2.1 - t.2.2.2
 
-private def common (E S : Finset G) (x z : G) : Finset G :=
+private def commonForWalk (E S : Finset G) (x z : G) : Finset G :=
   E.filter fun a => x - a ∈ S ∧ z - a ∈ S
 
 private lemma fixed_endpoints (E S V : Finset G) (x y : G) :
-    (∑ z ∈ V, (common E S x z).card * (common E S y z).card) ≤
+    (∑ z ∈ V, (commonForWalk E S x z).card * (commonForWalk E S y z).card) ≤
       ((S ×ˢ (S ×ˢ (S ×ˢ S))).filter (fun t => alternating t = x - y)).card := by
   let W : Finset (Σ _ : G, G × G) :=
-    V.sigma (fun z => common E S x z ×ˢ common E S y z)
-  have hc : W.card = ∑ z ∈ V, (common E S x z).card * (common E S y z).card := by
+    V.sigma (fun z => commonForWalk E S x z ×ˢ commonForWalk E S y z)
+  have hc : W.card = ∑ z ∈ V, (commonForWalk E S x z).card * (commonForWalk E S y z).card := by
     simp only [W, card_sigma, card_product]
   rw [← hc]
   apply card_le_card_of_injOn (fun t : (Σ _ : G, G × G) =>
@@ -64,13 +64,13 @@ theorem walk_bound {G : Type} [AddCommGroup G] [DecidableEq G]
   have hl (d : G) (hd : d ∈ X - X) :
       (U.card : ℝ) / 2 * γ^2 ≤ ((Q.filter fun t => alternating t = d).card : ℝ) := by
     obtain ⟨x, hx, y, hy, rfl⟩ := mem_sub.mp hd
-    let V := U.filter fun z => γ ≤ ((common E S x z).card : ℝ) ∧
-      γ ≤ ((common E S y z).card : ℝ)
+    let V := U.filter fun z => γ ≤ ((commonForWalk E S x z).card : ℝ) ∧
+      γ ≤ ((commonForWalk E S y z).card : ℝ)
     have hV : (U.card : ℝ) / 2 ≤ V.card := hgood x hx y hy
     calc
       _ ≤ (V.card : ℝ) * γ^2 := mul_le_mul_of_nonneg_right hV (sq_nonneg _)
       _ = ∑ _z ∈ V, γ^2 := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ ∑ z ∈ V, ((common E S x z).card : ℝ) * ((common E S y z).card : ℝ) := by
+      _ ≤ ∑ z ∈ V, ((commonForWalk E S x z).card : ℝ) * ((commonForWalk E S y z).card : ℝ) := by
         apply sum_le_sum
         intro z hz
         obtain ⟨h₁, h₂⟩ := (mem_filter.mp hz).2

@@ -4,9 +4,8 @@ import Green9.PieceCosts
 /-!
 # Reduction to joint approximation of graph averages
 
-The decomposition proved here is unconditional. The still missing
-statement concerns bounded graph averages on ordinary progressions.
-It refers only to the cardinalities and graph sumsets of the slices.
+This file isolates the precise common-cover estimate for graph averages.
+The final module supplies its proof using quantitative power recurrence.
 -/
 namespace Green9
 noncomputable section
@@ -52,9 +51,8 @@ theorem bounded_graph_decomposition (hJ : 128 ≤ J) (hS : J ≤ S)
   rw [Fintype.card_prod, Fintype.card_fin, Nat.cast_mul]
   exact term_list_bound hJ hS
 
-/-- The outstanding analytic estimate. The approximation must use the
-same cells for every function in the list. This proposition is an input,
-with no term asserting it in the formalisation. -/
+/-- The joint estimate for graph tests. The approximation uses the
+same cells for every function in the list. -/
 def GraphRegularity : Prop :=
   ∃ (K : ℝ) (e : ℕ), 128 ≤ K ∧ 1 ≤ e ∧
   ∀ (N p : ℕ) [Fact p.Prime], 2 ≤ N → 8 * N < p → p ≤ 16 * N →

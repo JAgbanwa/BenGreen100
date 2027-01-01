@@ -33,7 +33,7 @@ private theorem reach {G I : Type} [Fintype G] [AddCommGroup G] [DecidableEq G]
   rw [← Nat.mul_assoc, Nat.mul_comm D L]
   exact (Nat.mul_le_mul_right _ (Nat.le_add_right (L*D) D)).trans hm
 
-private theorem holes_count {G : Type} [Fintype G] [DecidableEq G]
+private theorem assignment_holes_count {G : Type} [Fintype G] [DecidableEq G]
     (K R : Finset G) (U : G → Finset G) (X : Finset (G × G))
     (hX : ∀ h ∉ R, ∀ k ∈ K, k ∉ U h → (h,k) ∈ X) :
     (∑ h, (K \ U h).card) ≤ R.card * K.card + X.card := by
@@ -111,7 +111,7 @@ theorem shift_assignment {G : Type} [Fintype G] [AddCommGroup G] [DecidableEq G]
   · intro h k hk
     obtain ⟨t, ht, ha⟩ := (mem_filter.mp hk).2.2
     exact ⟨t, mem_insert_of_mem (mem_union_right _ ht), (mem_filter.mp ha).2⟩
-  · have hholes := holes_count K R U X (by
+  · have hholes := assignment_holes_count K R U X (by
       intro h hR k hk hmiss
       refine mem_filter.mpr ⟨mem_product.mpr ⟨mem_sdiff.mpr ⟨mem_univ _, hR⟩, hk⟩, ?_⟩
       intro he

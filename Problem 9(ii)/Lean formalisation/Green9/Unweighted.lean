@@ -35,8 +35,7 @@ def RefineAt (N d : ℕ) (ts : Fin m → ZMod p → ℝ) (J : ℝ) : Prop :=
   ∀ a : Cover N d ts S, ∃ (b : Cover N d ts (S^2)) (π : Fin b.n → Fin a.n),
     ∀ i x, a.cell i x = ∑ k, if π k = i then b.cell k x else 0
 
-/-- An alternative sufficient analytic hypothesis. This is a definition,
-and the existence of the covers for all dual tests is open in this project. -/
+/-- Joint approximation under uniform measure at successive scales. -/
 def UnweightedRegularity : Prop :=
   ∃ (K : ℝ) (d : ℕ), 128 ≤ K ∧ 1 ≤ d ∧
   ∀ (N p : ℕ) [Fact p.Prime], 2 ≤ N → 8 * N < p → p ≤ 16 * N →

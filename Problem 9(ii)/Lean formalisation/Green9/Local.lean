@@ -22,7 +22,7 @@ def Split (N : ℕ) (D S : ℝ) (ts : Fin m → ZMod p → ℝ) (u : ZMod p → 
     (∀ k, GoodCell N p D (v k)) ∧ (∀ x, ∑ k, v k x = u x) ∧
     ∀ j, oscillation v (b j) (ts j) 1 ≤ fineTol S * (𝔼 x, u x)
 
-/-- A sufficient local analytic input, currently unproved. At scale S the
+/-- The local approximation property. At scale S the
 parent has logarithmic length ratio at most S^e. The allowed child ratio
 is S^(2e). Only the indicator of the parent occurs in the error estimate. -/
 def LocalRegularity : Prop :=
@@ -78,7 +78,7 @@ theorem unweighted_of_local (h : LocalRegularity) : UnweightedRegularity := by
     exact assemble a.cell a.mass
       (fun i => splitCell (S^2) hs2 hl (S^(2*e)) (pow_mul S 2 e).le _ (a.good i))
 
-/-- The outstanding analytic statement is an explicit hypothesis. -/
+/-- Deduce the bound from local approximation. -/
 theorem r5_bound_of_local (h : LocalRegularity) :
     ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∀ N : ℕ, 2 ≤ N →
       (r5 N : ℝ) ≤ C * N / (Real.log N) ^ c :=
